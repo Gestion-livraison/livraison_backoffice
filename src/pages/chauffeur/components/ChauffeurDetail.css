@@ -1,0 +1,91 @@
+/* ChauffeurDetail.css */
+.zone-card {
+    transition: transform 0.2s, box-shadow 0.2s;
+    cursor: pointer;
+    background: linear-gradient(to bottom, var(--surface-10), var(--surface-0));
+}
+
+.zone-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1) !important;
+}
+
+.document-preview {
+    transition: transform 0.2s;
+}
+
+.document-preview:hover {
+    transform: scale(1.03);
+}
+
+/* Amélioration des onglets */
+.p-tabview .p-tabview-nav {
+    border-radius: 12px;
+    background: var(--surface-50);
+}
+
+.p-tabview .p-tabview-nav li .p-tabview-nav-link {
+    padding: 1rem 1.5rem;
+    transition: background-color 0.2s;
+}
+
+.p-tabview .p-tabview-nav li.p-highlight .p-tabview-nav-link {
+    background: linear-gradient(90deg, var(--primary-color) 0%, var(--primary-600) 100%);
+    border-color: var(--primary-color);
+    color: white;
+}
+
+/* Style des cartes améliorées */
+.shadow-3 {
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08) !important;
+}
+
+.border-round-xl {
+    border-radius: 16px !important;
+}
+
+/* Amélioration des tags */
+.p-tag {
+    border-radius: 12px;
+    padding: 0.25rem 0.75rem;
+}
+
+/* Style pour les indicateurs de statut */
+.status-badge {
+    position: absolute;
+    bottom: 0;
+    right: 20px;
+    border: 2px solid white;
+}
+
+/* Amélioration des progress bars */
+.p-progressbar {
+    border-radius: 6px;
+}
+
+.p-progressbar .p-progressbar-value {
+    background: linear-gradient(90deg, var(--primary-color) 0%, var(--primary-600) 100%);
+}
+
+/* Style pour la grille d'informations */
+.grid.text-sm .col-4 {
+    font-weight: 500;
+    color: var(--text-color-secondary);
+}
+
+.grid.text-sm .col-8 {
+    font-weight: 400;
+    color: var(--text-color);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .zone-card {
+        margin-bottom: 1rem;
+    }
+    
+    .grid.text-sm .col-6 {
+        width: 100%;
+        margin-bottom: 0.5rem;
+    }
+}

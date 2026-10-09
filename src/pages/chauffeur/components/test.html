@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>GPS Tracker WebSocket Client</title>
+  <style>
+    body {
+      font-family: monospace;
+      background: #111;
+      color: #0f0;
+      padding: 20px;
+    }
+    pre {
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <h2>GPS Tracker WebSocket Client</h2>
+  <pre id="output">Connecting...</pre>
+
+  <script>
+    const output = document.getElementById("output");
+    const socket = new WebSocket("wss://apps.derick.bi:2355");
+
+    const maxLines = 100;
+    let dataTimeout;
+
+    function trimOutput() {
+      const lines = output.textContent.split("\n");
+      if (lines.length > maxLines) {
+        output.textContent = lines.slice(-maxLines).join("\n");
+      }
+    }
+
+    function resetDataTimeout() {
+      clearTimeout(dataTimeout);
+      dataTimeout = setTimeout(() => {
+        output.textContent += "\n⏳ Waiting for data...\n";
+        output.scrollTop = output.scrollHeight;
+      }, 10000); // 10 seconds without data
+    }
+
+    socket.onopen = () => {
+      output.textContent = "WebSocket connected.\n";
+      resetDataTimeout();
+    };
+
+    socket.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        output.textContent += `\n[TCP Data] ${JSON.stringify(data, null, 2)}\n`;
+        trimOutput();
+        output.scrollTop = output.scrollHeight;
+        resetDataTimeout();
+      } catch (e) {
+        output.textContent += "\nError parsing data: " + e.message + "\n";
+      }
+    };
+
+    socket.onerror = (error) => {
+      output.textContent += `\nWebSocket error: ${error.message}\n`;
+      output.scrollTop = output.scrollHeight;
+    };
+
+    socket.onclose = () => {
+      output.textContent += "\nWebSocket connection closed.\n";
+      output.scrollTop = output.scrollHeight;
+    };
+  </script>
+</body>
+</html>
