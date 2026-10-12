@@ -23,7 +23,7 @@ import AjoutZone from "./components/AjoutZone"
 import { Card } from "primereact/card"
 import { Image } from "primereact/image"
 import { Tooltip } from "primereact/tooltip"
-import cars from "../../../public/images/icons_wasili-01.webp"
+import cars from "../../../public/images/livreur.jpg"
 import "../../styles/app/style.css"
 
 export const MAPBOX_TOKEN = "pk.eyJ1IjoiZHVraXp3ZSIsImEiOiJja3pvYmg1cnMzNmswMnVueTU4YnEyczgzIn0.qEoChU3ktP0_WUusXi9ZCg"

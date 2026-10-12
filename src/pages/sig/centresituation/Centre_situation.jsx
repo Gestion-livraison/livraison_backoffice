@@ -1,4 +1,4 @@
-import { Key, useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Map, {
    FullscreenControl,
    GeolocateControl,
@@ -12,170 +12,202 @@ import "mapbox-gl/dist/mapbox-gl.css"
 import "@mapbox/mapbox-gl-directions/dist/mapbox-gl-directions.css"
 import { ProgressBar } from "primereact/progressbar"
 import Supercluster from "supercluster"
-import io from "socket.io-client"
 import CarMarker from "./components/CarMarker"
-import ControlPanel from "./components/ControlPanel"
 import CarDetailsModal from "./components/CarDetailsModal"
 import Legend from "./components/Legend"
-import axios from "axios"
-import { formatDateTime } from "../../../lib/dates"
 import CarPopup from "./components/CarPopup"
-import { Card } from "primereact/card"
-import { InputText } from "primereact/inputtext"
 import avatarUrl from "../../../../public/images/user.png"
 import fetchApi from "../../../helpers/fetchApi"
-import { Badge } from "primereact/badge"
 import MapStyles from "./Styles"
 
 const TOKEN = "pk.eyJ1Ijoid2FiZW5nYSIsImEiOiJjbHYyZDZycWMwODZzMmtudWVvdXFxY2xyIn0.cysmLEbhoPU_7w9YZP7b6w"
 
-// Parse coordinates from string to array
+// ─── Utilitaires ─────────────────────────────────────────────────
 const parseCoordinates = (coordString) => {
    if (!coordString) return null
    try {
-      // Remove extra brackets and parse
       const cleanString = coordString.replace(/^\[\[|\]\]$/g, "")
       const coordPairs = cleanString.split("],[")
-
       return coordPairs.map((pair) => {
-         const [lng, lat] = pair.split(",").map((coord) => parseFloat(coord.trim()))
+         const [lng, lat] = pair.split(",").map((c) => parseFloat(c.trim()))
          return [lng, lat]
       })
-   } catch (error) {
-      console.error("Error parsing coordinates:", error)
-      return null
-   }
+   } catch (e) { return null }
 }
 
-// Calculate center of polygon
 const getPolygonCenter = (coordinates) => {
    if (!coordinates || coordinates.length === 0) return null
-
-   let sumLat = 0
-   let sumLng = 0
-   let count = 0
-
-   coordinates.forEach((coord) => {
-      sumLng += coord[0]
-      sumLat += coord[1]
-      count++
-   })
-
-   return {
-      longitude: sumLng / count,
-      latitude: sumLat / count,
-   }
+   let sumLat = 0, sumLng = 0, count = 0
+   coordinates.forEach((c) => { sumLng += c[0]; sumLat += c[1]; count++ })
+   return { longitude: sumLng / count, latitude: sumLat / count }
 }
 
-// Calculate bounds for a polygon to fit the view
 const getPolygonBounds = (coordinates) => {
    if (!coordinates || coordinates.length === 0) return null
-
-   let minLng = coordinates[0][0]
-   let maxLng = coordinates[0][0]
-   let minLat = coordinates[0][1]
-   let maxLat = coordinates[0][1]
-
-   coordinates.forEach((coord) => {
-      minLng = Math.min(minLng, coord[0])
-      maxLng = Math.max(maxLng, coord[0])
-      minLat = Math.min(minLat, coord[1])
-      maxLat = Math.max(maxLat, coord[1])
+   let minLng = coordinates[0][0], maxLng = coordinates[0][0], minLat = coordinates[0][1], maxLat = coordinates[0][1]
+   coordinates.forEach((c) => {
+      minLng = Math.min(minLng, c[0]); maxLng = Math.max(maxLng, c[0])
+      minLat = Math.min(minLat, c[1]); maxLat = Math.max(maxLat, c[1])
    })
-
-   return [
-      [minLng, minLat],
-      [maxLng, maxLat],
-   ]
+   return [[minLng, minLat], [maxLng, maxLat]]
 }
 
-// Fonction pour calculer les statistiques depuis les données des propriétaires
 const calculateStatistics = (proprietaires) => {
-   if (!proprietaires || proprietaires.length === 0) {
-      return {
-         totalAgriculteurs: 0,
-         totalSuperficie: 0,
-         moyenneSuperficie: 0,
-         typesCulture: 0,
-      }
-   }
-
-   // Calcul du nombre total d'agriculteurs
+   if (!proprietaires || proprietaires.length === 0) return { totalAgriculteurs: 0, totalSuperficie: 0, moyenneSuperficie: 0, typesCulture: 0, agriculteursAvecPlantations: 0 }
    const totalAgriculteurs = proprietaires.length
-
-   // Calcul de la superficie totale des PLANTATIONS uniquement
    let totalSuperficie = 0
-
-   // Calcul de la superficie par agriculteur
-   let superficieParAgriculteur = []
-
-   proprietaires.forEach((proprietaire) => {
-      let superficieAgriculteur = 0
-
-      proprietaire.plantations?.forEach((plantation) => {
-         // Superficie des plantations uniquement
-         if (plantation.SUPERFICIE) {
-            const superficie = parseFloat(plantation.SUPERFICIE) || 0
-            totalSuperficie += superficie
-            superficieAgriculteur += superficie
-         }
-      })
-
-      // Stocker la superficie de cet agriculteur
-      superficieParAgriculteur.push(superficieAgriculteur)
+   const superficieParAgriculteur = []
+   proprietaires.forEach((p) => {
+      let s = 0
+      p.plantations?.forEach((pl) => { if (pl.SUPERFICIE) { const v = parseFloat(pl.SUPERFICIE) || 0; totalSuperficie += v; s += v } })
+      superficieParAgriculteur.push(s)
    })
-
-   // Filtrer les agriculteurs qui ont au moins une plantation
-   const agriculteursAvecPlantations = superficieParAgriculteur.filter((superficie) => superficie > 0)
-
-   // Calcul de la moyenne par agriculteur (seulement ceux qui ont des plantations)
-   const moyenneSuperficie =
-      agriculteursAvecPlantations.length > 0
-         ? agriculteursAvecPlantations.reduce((sum, superficie) => sum + superficie, 0) /
-           agriculteursAvecPlantations.length
-         : 0
-
-   // Calcul des types de culture différents (basé sur les descriptions des plantations)
-   const typesCulture = new Set()
-   proprietaires.forEach((proprietaire) => {
-      proprietaire.plantations?.forEach((plantation) => {
-         if (plantation.DESCRIPTION) {
-            // Extraire le type de culture de la description
-            const description = plantation.DESCRIPTION.toLowerCase()
-            if (description.includes("maïs") || description.includes("mais")) {
-               typesCulture.add("Maïs")
-            } else if (description.includes("riz")) {
-               typesCulture.add("Riz")
-            } else if (description.includes("arachide")) {
-               typesCulture.add("Arachide")
-            } else if (description.includes("banane")) {
-               typesCulture.add("Banane")
-            } else if (description.includes("café") || description.includes("cafe")) {
-               typesCulture.add("Café")
-            } else if (description.includes("thé") || description.includes("the")) {
-               typesCulture.add("Thé")
-            } else if (plantation.DESCRIPTION.trim() !== "") {
-               typesCulture.add("Autre")
-            }
-         }
-      })
-   })
-
+   const avec = superficieParAgriculteur.filter((s) => s > 0)
+   const moyenne = avec.length > 0 ? avec.reduce((a, b) => a + b, 0) / avec.length : 0
    return {
       totalAgriculteurs,
-      totalSuperficie: Math.round(totalSuperficie * 10) / 10, // Arrondi à 1 décimale
-      moyenneSuperficie: Math.round(moyenneSuperficie * 10) / 10, // Moyenne par agriculteur (avec plantations)
-      typesCulture: typesCulture.size > 0 ? typesCulture.size : 1, // Minimum 1 type
-      agriculteursAvecPlantations: agriculteursAvecPlantations.length,
+      totalSuperficie: Math.round(totalSuperficie * 10) / 10,
+      moyenneSuperficie: Math.round(moyenne * 10) / 10,
+      typesCulture: 1,
+      agriculteursAvecPlantations: avec.length,
    }
 }
+
+// ─── Données statiques pour le dashboard ─────────────────────────
+const CHART_DELIVERED = [40, 80, 140, 210, 340, 420, 500, 570]
+const CHART_DELAYED = [12, 22, 32, 42, 55, 62, 70, 78]
+const X_LABELS = ["08:00", "10:00", "12:00", "14:00", "16:00", "18:00"]
+
+const FLEET = [
+   { id: "TRC-001", eta: "14:30", status: "In transit", from: { city: "New York", code: "NY" }, to: { city: "New Jersey", code: "NJ" } },
+   { id: "TRC-042", eta: "18:15", status: "Delayed", from: { city: "Los Angeles", code: "LA" }, to: { city: "San Francisco", code: "SF" } },
+   { id: "TRC-108", eta: "10:00", status: "Stationary", from: { city: "Chicago", code: "CHI" }, to: { city: "Detroit", code: "DET" } },
+]
+
+const LOADING_STATS = [
+   { value: "08", label: "Truck being loaded", bars: [40, 55, 45, 70, 60, 75] },
+   { value: "72%", label: "Average load", bars: [30, 45, 40, 55, 65, 72] },
+   { value: "18.2 m³", label: "Total volume today", bars: [50, 60, 70, 65, 80, 90] },
+   { value: "4.1 tons", label: "Total weight load", bars: [45, 55, 50, 70, 75, 82] },
+]
+
+const ORDER_STATUS = [
+   { label: "On the way", pct: 50, count: 642, color: "#10b981" },
+   { label: "Delivered", pct: 20, count: 257, color: "#0d9488" },
+   { label: "Delayed", pct: 15, count: 193, color: "#fbbf24" },
+   { label: "Waiting", pct: 10, count: 128, color: "#38bdf8" },
+   { label: "Canceled", pct: 5, count: 64, color: "#94a3b8" },
+]
+
+const STATUS_COLORS = {
+   "In transit": { bg: "#dcfce7", color: "#166534", dot: "#10b981" },
+   "Delayed": { bg: "#fef3c7", color: "#92400e", dot: "#f59e0b" },
+   "Stationary": { bg: "#dbeafe", color: "#1e40af", dot: "#3b82f6" },
+}
+
+// ─── Composants graphiques ──────────────────────────────────────
+
+const LineChart = () => {
+   const W = 480, H = 220
+   const PAD = { top: 20, right: 20, bottom: 30, left: 40 }
+   const innerW = W - PAD.left - PAD.right
+   const innerH = H - PAD.top - PAD.bottom
+   const maxY = 600
+   const n = CHART_DELIVERED.length
+
+   const xAt = (i) => PAD.left + (innerW / (n - 1)) * i
+   const yAt = (v) => PAD.top + innerH - (v / maxY) * innerH
+
+   const pathDelivered = CHART_DELIVERED.map((v, i) => `${i === 0 ? "M" : "L"} ${xAt(i)} ${yAt(v)}`).join(" ")
+   const pathDelayed = CHART_DELAYED.map((v, i) => `${i === 0 ? "M" : "L"} ${xAt(i)} ${yAt(v)}`).join(" ")
+
+   const yTicks = [0, 100, 200, 300, 400, 500, 600]
+   const tooltipX = xAt(4)
+   const tooltipY = yAt(340)
+
+   return (
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto" }}>
+         {yTicks.map((t) => (
+            <line key={t} x1={PAD.left} x2={W - PAD.right} y1={yAt(t)} y2={yAt(t)} stroke="#f1f5f9" strokeWidth="1" />
+         ))}
+         {yTicks.map((t) => (
+            <text key={t} x={PAD.left - 8} y={yAt(t) + 4} fontSize="10" fill="#94a3b8" textAnchor="end">{t}</text>
+         ))}
+         <line x1={PAD.left} x2={W - PAD.right} y1={yAt(340)} y2={yAt(340)} stroke="#cbd5e1" strokeWidth="1" strokeDasharray="4 4" />
+         <rect x={PAD.left - 34} y={yAt(340) - 10} width="30" height="18" rx="4" fill="#0f172a" />
+         <text x={PAD.left - 19} y={yAt(340) + 3} fontSize="10" fill="#fff" textAnchor="middle" fontWeight="600">340</text>
+
+         <path d={pathDelivered} fill="none" stroke="#0d9488" strokeWidth="2" strokeLinecap="round" />
+         <path d={pathDelayed} fill="none" stroke="#67e8f9" strokeWidth="2" strokeLinecap="round" />
+
+         {CHART_DELIVERED.map((v, i) => (
+            <circle key={`d-${i}`} cx={xAt(i)} cy={yAt(v)} r={i === 4 ? 5 : 3} fill="#fff" stroke="#0d9488" strokeWidth="2" />
+         ))}
+         {CHART_DELAYED.map((v, i) => (
+            <circle key={`y-${i}`} cx={xAt(i)} cy={yAt(v)} r={3} fill="#fff" stroke="#67e8f9" strokeWidth="2" />
+         ))}
+
+         <line x1={tooltipX} x2={tooltipX} y1={tooltipY} y2={PAD.top + innerH} stroke="#0d9488" strokeWidth="1" strokeDasharray="3 3" />
+         <g transform={`translate(${tooltipX - 90}, ${tooltipY - 60})`}>
+            <rect width="180" height="55" rx="8" fill="#fff" stroke="#e2e8f0" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.05))" />
+            <text x="12" y="20" fontSize="11" fontWeight="700" fill="#0f172a">Today • 14:00 PM</text>
+            <circle cx="16" cy="36" r="3" fill="#10b981" />
+            <text x="26" y="40" fontSize="10" fill="#334155">Delivered</text>
+            <text x="160" y="40" fontSize="10" fill="#0f172a" fontWeight="700" textAnchor="end">340</text>
+            <circle cx="16" cy="49" r="3" fill="#67e8f9" />
+            <text x="26" y="53" fontSize="10" fill="#334155">Delayed</text>
+            <text x="160" y="53" fontSize="10" fill="#0f172a" fontWeight="700" textAnchor="end">55</text>
+         </g>
+
+         {X_LABELS.map((label, i) => (
+            <text key={label} x={PAD.left + (innerW / (X_LABELS.length - 1)) * i} y={H - 8} fontSize="10" fill="#94a3b8" textAnchor="middle">{label}</text>
+         ))}
+      </svg>
+   )
+}
+
+const DonutChart = () => {
+   const R = 48, STROKE = 12, C = 2 * Math.PI * R
+   let offset = 0
+   return (
+      <svg viewBox="0 0 120 120" style={{ width: 160, height: 160 }}>
+         <circle cx="60" cy="60" r={R} fill="none" stroke="#f1f5f9" strokeWidth={STROKE} />
+         {ORDER_STATUS.map((s) => {
+            const len = (s.pct / 100) * C
+            const el = (
+               <circle key={s.label} cx="60" cy="60" r={R} fill="none" stroke={s.color} strokeWidth={STROKE}
+                  strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-offset}
+                  transform="rotate(-90 60 60)" strokeLinecap="butt" />
+            )
+            offset += len
+            return el
+         })}
+         <text x="60" y="58" textAnchor="middle" fontSize="22" fontWeight="800" fill="#0f172a">1,284</text>
+         <text x="60" y="74" textAnchor="middle" fontSize="10" fill="#64748b">Total shipments</text>
+      </svg>
+   )
+}
+
+const MiniBars = ({ data, color = "#0d9488" }) => {
+   const max = Math.max(...data)
+   return (
+      <div style={{ display: "flex", alignItems: "flex-end", gap: 6, height: 32 }}>
+         {data.map((v, i) => (
+            <div key={i} style={{
+               width: 8, height: `${(v / max) * 100}%`,
+               background: `linear-gradient(180deg, ${color} 0%, ${color}aa 100%)`,
+               borderRadius: 2, opacity: 0.5 + (i / data.length) * 0.5
+            }} />
+         ))}
+      </div>
+   )
+}
+
+// ─── Composant principal ────────────────────────────────────────
 
 export default function CentreSituation() {
    const mapRef = useRef(null)
-   const socketRef = useRef(null)
    const clusterRef = useRef(null)
-   const [connected, setConnected] = useState(false)
-
    const [currentMapStyle, setCurrentMapStyle] = useState("mapbox://styles/mapbox/streets-v8")
    const [loading, setLoading] = useState(false)
    const [cars, setCars] = useState([])
@@ -183,1029 +215,358 @@ export default function CentreSituation() {
    const [selectedCar, setSelectedCar] = useState(null)
    const [isModalOpen, setIsModalOpen] = useState(false)
    const [selectedMapCar, setSelectedMapCar] = useState(null)
-
-   //  ZOOM RÉDUIT POUR MIEUX VOIR LA CARTE
    const [viewState, setViewState] = useState({
-      longitude: 29.924598,
-      latitude: -3.427271,
-      zoom: 6, // Zoom réduit de 8 à 6 pour voir plus de territoire
-      pitch: 0,
-      bearing: 0,
-   })
-
-   // Nouveaux états pour les champs et plantations
+   longitude: 29.9189,
+   latitude: -3.3731,
+   zoom: 9,
+   pitch: 0,
+   bearing: 0,
+})
    const [selectedProprietaire, setSelectedProprietaire] = useState(null)
    const [champsData, setChampsData] = useState([])
    const [selectedChamp, setSelectedChamp] = useState(null)
    const [selectedPlantation, setSelectedPlantation] = useState(null)
    const [showPlantations, setShowPlantations] = useState(true)
    const [showChamps, setShowChamps] = useState(false)
-   const [statistics, setStatistics] = useState({
-      totalAgriculteurs: 0,
-      totalSuperficie: 0,
-      moyenneSuperficie: 0,
-      typesCulture: 0,
-      agriculteursAvecPlantations: 0,
-   })
 
-   const skyLayer = {
-      id: "sky",
-      type: "sky",
-      paint: {
-         "sky-type": "atmosphere",
-         "sky-atmosphere-sun": [0.0, 0.0],
-         "sky-atmosphere-sun-intensity": 15,
-      },
-   }
+   const skyLayer = { id: "sky", type: "sky", paint: { "sky-type": "atmosphere", "sky-atmosphere-sun": [0.0, 0.0], "sky-atmosphere-sun-intensity": 15 } }
 
-   // Initialize supercluster
    useEffect(() => {
-      clusterRef.current = new Supercluster({
-         radius: 40,
-         maxZoom: 16,
-         minZoom: 0,
-         minPoints: 2,
-      })
+      clusterRef.current = new Supercluster({ radius: 40, maxZoom: 16, minZoom: 0, minPoints: 2 })
    }, [])
 
    const handleCarClick = (car) => {
       if (car.type === "cluster") {
-         // Zoom into cluster
-         const expansionZoom = Math.min(clusterRef.current.getClusterExpansionZoom(car.id), 20)
-
-         const map = mapRef.current?.getMap()
-         map?.flyTo({
-            center: [car.longitude, car.latitude],
-            zoom: expansionZoom,
-            duration: 1000,
-         })
-      } else {
-         setSelectedMapCar(car)
-      }
+         const z = Math.min(clusterRef.current.getClusterExpansionZoom(car.id), 20)
+         mapRef.current?.getMap()?.flyTo({ center: [car.longitude, car.latitude], zoom: z, duration: 1000 })
+      } else setSelectedMapCar(car)
    }
 
-   const handleCarDetailsClick = (car) => {
-      setSelectedCar(car)
-      setIsModalOpen(true)
-   }
+   const handleCarDetailsClick = (car) => { setSelectedCar(car); setIsModalOpen(true) }
 
-   const closeModal = () => {
-      setIsModalOpen(false)
-      setSelectedCar(null)
-   }
-
-   // Fonction pour zoomer sur un champ spécifique
    const zoomToChamp = (champ) => {
-      const coordinates = parseCoordinates(champ.COORD)
-      if (!coordinates || coordinates.length === 0) return
+      const coords = parseCoordinates(champ.COORD)
+      if (!coords) return
+      const b = getPolygonBounds(coords)
+      mapRef.current?.getMap()?.fitBounds(b, { padding: 50, duration: 1500 })
+   }
 
-      const bounds = getPolygonBounds(coordinates)
-      if (!bounds) return
-
-      const map = mapRef?.current?.getMap()
-      if (map) {
-         map.fitBounds(bounds, {
-            padding: 50, // padding en pixels
-            duration: 1500,
-            essential: true,
-         })
+   const zoomToPlantation = (p) => {
+      if (p.champs?.[0]?.COORD) {
+         const coords = parseCoordinates(p.champs[0].COORD)
+         if (!coords) return
+         const b = getPolygonBounds(coords)
+         mapRef.current?.getMap()?.fitBounds(b, { padding: 100, duration: 1500, maxZoom: 12 })
       }
    }
 
-   // Fonction pour zoomer sur une plantation avec un zoom adapté
-   const zoomToPlantation = (plantation) => {
-      if (plantation.champs && plantation.champs.length > 0 && plantation.champs[0].COORD) {
-         const coordinates = parseCoordinates(plantation.champs[0].COORD)
-         if (!coordinates) return
-
-         const bounds = getPolygonBounds(coordinates)
-         if (!bounds) return
-
-         const map = mapRef?.current?.getMap()
-         if (map) {
-            map.fitBounds(bounds, {
-               padding: 100, // Plus de padding pour mieux voir
-               duration: 1500,
-               essential: true,
-               maxZoom: 12, // Zoom maximum limité
-            })
-         }
-      }
+   const handleProprietaireClick = (p) => {
+      setSelectedProprietaire(p); setSelectedPlantation(null); setChampsData([]); setSelectedChamp(null); setShowPlantations(true); setShowChamps(false)
+      if (p.plantations?.length) setTimeout(() => zoomToPlantation(p.plantations[0]), 500)
    }
 
-   // Fonction pour gérer le clic sur un propriétaire
-   const handleProprietaireClick = (proprietaire) => {
-      setSelectedProprietaire(proprietaire)
-      setSelectedPlantation(null)
-      setChampsData([])
-      setSelectedChamp(null)
-      setShowPlantations(true)
-      setShowChamps(false)
-
-      // Centrer la carte sur la première plantation si disponible
-      if (proprietaire.plantations && proprietaire.plantations.length > 0) {
-         setTimeout(() => {
-            zoomToPlantation(proprietaire.plantations[0])
-         }, 500)
-      }
+   const handlePlantationClick = (pl, prop) => {
+      setSelectedPlantation(pl)
+      const allChamps = pl.champs?.map((c) => ({ ...c, plantationName: pl.DESCRIPTION, proprietaireName: `${prop.NOM_PROPRIETAIRE} ${prop.PRENOM_PROPRIETAIRE}` })) || []
+      setChampsData(allChamps); setSelectedChamp(null); setShowPlantations(false); setShowChamps(true)
+      if (allChamps[0]?.COORD) setTimeout(() => zoomToChamp(allChamps[0]), 500)
    }
 
-   // Fonction pour gérer le clic sur une plantation
-   const handlePlantationClick = (plantation, proprietaire) => {
-      setSelectedPlantation(plantation)
-      // Récupérer tous les champs de cette plantation
-      const allChamps =
-         plantation.champs?.map((champ) => ({
-            ...champ,
-            plantationName: plantation.DESCRIPTION,
-            proprietaireName: `${proprietaire.NOM_PROPRIETAIRE} ${proprietaire.PRENOM_PROPRIETAIRE}`,
-         })) || []
-      setChampsData(allChamps)
-      setSelectedChamp(null)
-      setShowPlantations(false) // Masquer les marqueurs de plantations
-      setShowChamps(true) // Afficher les champs
-      // Centrer la carte sur le premier champ si disponible
-      if (allChamps.length > 0 && allChamps[0].COORD) {
-         setTimeout(() => {
-            zoomToChamp(allChamps[0])
-         }, 500)
-      }
+   const handleChampClick = (c) => { setSelectedChamp(c); setTimeout(() => zoomToChamp(c), 100) }
+
+   const handleMapMove = () => {
+      if (!mapRef.current) return
+      const m = mapRef.current.getMap()
+      setViewState({ longitude: m.getCenter().lng, latitude: m.getCenter().lat, zoom: m.getZoom(), pitch: m.getPitch(), bearing: m.getBearing() })
    }
 
-   // Fonction pour gérer le clic sur un champ
-   const handleChampClick = (champ) => {
-      setSelectedChamp(champ)
-      // Zoom sur le champ sélectionné
-      setTimeout(() => {
-         zoomToChamp(champ)
-      }, 100)
-   }
-
-   // Cluster marker component
    const ClusterMarker = ({ cluster, onClick }) => {
       if (cluster.type === "cluster") {
          return (
-            <Marker
-               longitude={cluster.longitude}
-               latitude={cluster.latitude}
-               anchor="center"
-               onClick={() => onClick(cluster)}
-            >
-               <div
-                  className="cluster-marker"
-                  style={{
-                     width: 40,
-                     height: 40,
-                     backgroundColor: "#1f2937",
-                     borderRadius: "50%",
-                     border: "2px solid #ffffff",
-                     display: "flex",
-                     alignItems: "center",
-                     justifyContent: "center",
-                     color: "white",
-                     fontSize: "12px",
-                     fontWeight: "bold",
-                     cursor: "pointer",
-                     boxShadow: "0 2px 4px rgba(0,0,0,0.3)",
-                  }}
-               >
+            <Marker longitude={cluster.longitude} latitude={cluster.latitude} anchor="center" onClick={() => onClick(cluster)}>
+               <div style={{ width: 40, height: 40, backgroundColor: "#1f2937", borderRadius: "50%", border: "2px solid #fff", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 12, fontWeight: "bold", cursor: "pointer", boxShadow: "0 2px 4px rgba(0,0,0,0.3)" }}>
                   {cluster.pointCountAbbreviated}
                </div>
             </Marker>
          )
       }
-
       return <CarMarker car={cluster} onClick={onClick} />
    }
-
-   // Handle map move events
-   const handleMapMove = () => {
-      if (!mapRef.current) return
-
-      const map = mapRef.current.getMap()
-      setViewState({
-         longitude: map.getCenter().lng,
-         latitude: map.getCenter().lat,
-         zoom: map.getZoom(),
-         pitch: map.getPitch(),
-         bearing: map.getBearing(),
-      })
-   }
-
-   // Définition des cartes avec les données dynamiques
-   const CARDS = [
-      {
-         icon: "pi pi-users",
-         title: "Demandes",
-         value: statistics.totalAgriculteurs,
-         sub: `Total enregistrés (${statistics.agriculteursAvecPlantations} )`,
-         color: "#03C988",
-      },
-      {
-         icon: "pi pi-ruler",
-         title: "rendez-vous",
-         value: `${statistics.totalSuperficie} 0`,
-         sub: "totale",
-         color: "#43A5FF",
-      },
-      
-      {
-         icon: "pi pi-chart-bar",
-         title: "MOYENNE",
-         value: `${statistics.moyenneSuperficie} %`,
-         sub: `Type consultation (${statistics.agriculteursAvecPlantations})`,
-         color: "#FF8A33",
-      },
-      {
-         icon: "pi pi-list",
-         title: "Type consultation",
-         value: statistics.typesCulture,
-         sub: "Type différents",
-         color: "#A844EF",
-      },
-   ]
 
    const [proprietaire, setProprietaire] = useState()
 
    const fetchproprietaire = useCallback(async () => {
       try {
          setLoading(true)
-         const baseurl = `/admin/proprietaire/all`
-         var url = baseurl
-         const res = await fetchApi(url)
-         const proprietairesData = res.result.data
-         setProprietaire(proprietairesData)
-
-         // Calculer les statistiques après avoir reçu les données
-         const stats = calculateStatistics(proprietairesData)
-         setStatistics(stats)
-
-         //  SELECTION AUTOMATIQUE DU PREMIER PROPRIETAIRE PAR DEFAUT
-         if (proprietairesData && proprietairesData.length > 0) {
-            const premierProprietaire = proprietairesData[0]
-            handleProprietaireClick(premierProprietaire)
-         }
-      } catch (error) {
-         console.log(error)
-      } finally {
-         setLoading(false)
-      }
+         const res = await fetchApi(`/admin/proprietaire/all`)
+         setProprietaire(res.result.data)
+         if (res.result.data?.length) handleProprietaireClick(res.result.data[0])
+      } catch (e) { console.log(e) } finally { setLoading(false) }
    }, [])
 
-   useEffect(() => {
-      fetchproprietaire()
-   }, [fetchproprietaire])
+   useEffect(() => { fetchproprietaire() }, [fetchproprietaire])
 
-   //EFFET POUR GARANTIR LA SELECTION DU PREMIER PROPRIETAIRE
-   useEffect(() => {
-      if (proprietaire && proprietaire.length > 0 && !selectedProprietaire) {
-         handleProprietaireClick(proprietaire[0])
-      }
-   }, [proprietaire, selectedProprietaire])
-
-   // Render plantation markers
    const renderPlantationMarkers = () => {
       if (!selectedProprietaire || !showPlantations) return null
-
-      return selectedProprietaire.plantations?.map((plantation, index) => {
-         // Trouver le centre de la première plantation pour positionner le marqueur
+      return selectedProprietaire.plantations?.map((pl, index) => {
          let center = null
-         if (plantation.champs && plantation.champs.length > 0) {
-            const firstChamp = plantation.champs[0]
-            const coordinates = parseCoordinates(firstChamp.COORD)
-            if (coordinates) {
-               center = getPolygonCenter(coordinates)
-            }
+         if (pl.champs?.[0]) {
+            const coords = parseCoordinates(pl.champs[0].COORD)
+            if (coords) center = getPolygonCenter(coords)
          }
-
          if (!center) return null
-
          return (
-            <div key={`plantation-${plantation.ID_PLANTATION || index}`}>
+            <div key={`pl-${pl.ID_PLANTATION || index}`}>
                <Marker longitude={center.longitude} latitude={center.latitude} anchor="center">
-                  <div
-                     style={{
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        transition: "all 0.3s ease",
-                     }}
-                     onClick={(e) => {
-                        e.stopPropagation()
-                        handlePlantationClick(plantation, selectedProprietaire)
-                     }}
-                     onMouseEnter={(e) => {
-                        e.currentTarget.style.transform = "scale(1.2)"
-                        e.currentTarget.style.filter = "drop-shadow(0 0 10px rgba(0,128,0,0.8))"
-                     }}
-                     onMouseLeave={(e) => {
-                        e.currentTarget.style.transform = "scale(1)"
-                        e.currentTarget.style.filter = "none"
-                     }}
-                  >
-                     <i
-                        className="pi pi-map-marker"
-                        style={{
-                           fontSize: "32px",
-                           color: "#03C988",
-                           textShadow: "2px 2px 4px rgba(0,0,0,0.5)",
-                        }}
-                     />
+                  <div style={{ cursor: "pointer" }} onClick={(e) => { e.stopPropagation(); handlePlantationClick(pl, selectedProprietaire) }}>
+                     <i className="pi pi-map-marker" style={{ fontSize: 28, color: "#03C988", textShadow: "2px 2px 4px rgba(0,0,0,0.5)" }} />
                   </div>
                </Marker>
-
-               {/* Popup affiché par défaut pour chaque plantation */}
-               <Popup
-                  longitude={center.longitude}
-                  latitude={center.latitude}
-                  closeButton={true}
-                  closeOnClick={false}
-                  anchor="bottom"
-                  offset={15}
-                  style={{
-                     background: "white",
-                     borderRadius: "12px",
-                     boxShadow: "0 8px 24px rgba(0,0,0,0.2)",
-                     border: "2px solid #03C988",
-                     maxWidth: "280px",
-                  }}
-               >
-                  <div
-                     style={{
-                        padding: "0",
-                        background: "white",
-                        color: "#333",
-                        borderRadius: "10px",
-                        overflow: "hidden",
-                     }}
-                  >
-                     {/* En-tête avec nom de la plantation */}
-                     <div
-                        style={{
-                           background: "linear-gradient(135deg, #03C988, #02a873)",
-                           padding: "16px",
-                           color: "white",
-                           textAlign: "center",
-                        }}
-                     >
-                        <h3
-                           style={{
-                              margin: "0 0 8px 0",
-                              fontSize: "16px",
-                              fontWeight: "700",
-                              color: "white",
-                           }}
-                        >
-                           {plantation.DESCRIPTION}
-                        </h3>
-                        <div
-                           style={{
-                              fontSize: "12px",
-                              opacity: 0.9,
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              gap: "4px",
-                           }}
-                        >
-                           <i className="pi pi-user" style={{ fontSize: "12px" }} />
-                           <span>
-                              {selectedProprietaire?.NOM_PROPRIETAIRE} {selectedProprietaire?.PRENOM_PROPRIETAIRE}
-                           </span>
-                        </div>
-                     </div>
-
-                     {/* Informations de la plantation */}
-                     <div style={{ padding: "12px" }}>
-                        <div
-                           style={{
-                              display: "flex",
-                              justifyContent: "space-between",
-                              alignItems: "center",
-                              marginBottom: "10px",
-                              padding: "8px 12px",
-                              background: "#F8F9FA",
-                              borderRadius: "8px",
-                              border: "1px solid #E9ECEF",
-                           }}
-                        >
-                           <div style={{ textAlign: "center" }}>
-                              <div style={{ fontSize: "11px", color: "#666", fontWeight: "600" }}>SUPERFICIE</div>
-                              <div style={{ fontSize: "14px", fontWeight: "700", color: "#03C988" }}>
-                                 {plantation.SUPERFICIE} ha
-                              </div>
-                           </div>
-                           <div style={{ width: "1px", height: "30px", background: "#E0E0E0" }} />
-                           <div style={{ textAlign: "center" }}>
-                              <div style={{ fontSize: "11px", color: "#666", fontWeight: "600" }}>CHAMPS</div>
-                              <div style={{ fontSize: "14px", fontWeight: "700", color: "#03C988" }}>
-                                 {plantation.champs?.length || 0}
-                              </div>
-                           </div>
-                        </div>
-                        {/* Bouton pour voir les champs */}
-                        <button
-                           onClick={() => handlePlantationClick(plantation, selectedProprietaire)}
-                           style={{
-                              width: "100%",
-                              background: "linear-gradient(135deg, #03C988, #02a873)",
-                              color: "white",
-                              border: "none",
-                              padding: "10px 16px",
-                              borderRadius: "8px",
-                              fontSize: "12px",
-                              fontWeight: "600",
-                              cursor: "pointer",
-                              transition: "all 0.3s ease",
-                              boxShadow: "0 2px 8px rgba(3, 201, 136, 0.3)",
-                           }}
-                           onMouseEnter={(e) => {
-                              e.target.style.transform = "translateY(-1px)"
-                              e.target.style.boxShadow = "0 4px 12px rgba(3, 201, 136, 0.4)"
-                           }}
-                           onMouseLeave={(e) => {
-                              e.target.style.transform = "translateY(0)"
-                              e.target.style.boxShadow = "0 2px 8px rgba(3, 201, 136, 0.3)"
-                           }}
-                        >
-                           <i className="pi pi-eye" style={{ marginRight: "6px" }} />
-                           Voir les champs
-                        </button>
-                     </div>
-
-                     {/* Footer avec séparateur */}
-                     <div
-                        style={{
-                           height: "4px",
-                           background: "linear-gradient(90deg, #03C988, #02a873)",
-                           margin: "0 12px 6px 12px",
-                           borderRadius: "2px",
-                        }}
-                     />
-                  </div>
-               </Popup>
             </div>
          )
       })
    }
 
-   // Render champ polygons
    const renderChampPolygons = () => {
       if (!showChamps) return null
       return champsData.map((champ, index) => {
-         const coordinates = parseCoordinates(champ.COORD)
-         if (!coordinates) return null
-         const geoJson = {
-            type: "Feature",
-            geometry: {
-               type: "Polygon",
-               coordinates: [coordinates],
-            },
-            properties: {
-               id: champ.ID_CHAMP,
-               name: champ.DESCR_CHAMP,
-            },
-         }
-         const center = getPolygonCenter(coordinates)
+         const coords = parseCoordinates(champ.COORD)
+         if (!coords) return null
+         const geo = { type: "Feature", geometry: { type: "Polygon", coordinates: [coords] }, properties: { id: champ.ID_CHAMP } }
+         const center = getPolygonCenter(coords)
          if (!center) return null
          return (
             <div key={champ.ID_CHAMP || index}>
-               <Source id={`champ-source-${champ.ID_CHAMP}`} type="geojson" data={geoJson}>
-                  <Layer
-                     id={`champ-fill-${champ.ID_CHAMP}`}
-                     type="fill"
-                     paint={{
-                        "fill-color": selectedChamp?.ID_CHAMP === champ.ID_CHAMP ? "#ff6b35" : "#008000",
-                        "fill-opacity": selectedChamp?.ID_CHAMP === champ.ID_CHAMP ? 0.4 : 0.2,
-                     }}
-                  />
-                  <Layer
-                     id={`champ-border-${champ.ID_CHAMP}`}
-                     type="line"
-                     paint={{
-                        "line-color": selectedChamp?.ID_CHAMP === champ.ID_CHAMP ? "#ff6b35" : "#644d00ff",
-                        "line-width": selectedChamp?.ID_CHAMP === champ.ID_CHAMP ? 3 : 2,
-                     }}
-                  />
+               <Source id={`cs-${champ.ID_CHAMP}`} type="geojson" data={geo}>
+                  <Layer id={`cf-${champ.ID_CHAMP}`} type="fill" paint={{ "fill-color": selectedChamp?.ID_CHAMP === champ.ID_CHAMP ? "#ff6b35" : "#008000", "fill-opacity": 0.3 }} />
+                  <Layer id={`cb-${champ.ID_CHAMP}`} type="line" paint={{ "line-color": selectedChamp?.ID_CHAMP === champ.ID_CHAMP ? "#ff6b35" : "#644d00", "line-width": 2 }} />
                </Source>
-               {/* Marker visible au centre du champ */}
-               <Marker longitude={center.longitude} latitude={center.latitude} anchor="center">
-                  <div
-                     style={{
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        transition: "all 0.3s ease",
-                        filter:
-                           selectedChamp?.ID_CHAMP === champ.ID_CHAMP
-                              ? "drop-shadow(0 0 8px rgba(255,0,0,0.6))"
-                              : "none",
-                     }}
-                     onClick={(e) => {
-                        e.stopPropagation()
-                        handleChampClick(champ)
-                     }}
-                     onMouseEnter={(e) => {
-                        e.currentTarget.style.transform = "scale(1.2)"
-                        e.currentTarget.style.filter = "drop-shadow(0 0 10px rgba(255,0,0,0.8))"
-                     }}
-                     onMouseLeave={(e) => {
-                        e.currentTarget.style.transform = "scale(1)"
-                        e.currentTarget.style.filter =
-                           selectedChamp?.ID_CHAMP === champ.ID_CHAMP
-                              ? "drop-shadow(0 0 8px rgba(255,0,0,0.6))"
-                              : "none"
-                     }}
-                  >
-                     <i
-                        className="pi pi-map-marker"
-                        style={{
-                           fontSize: "28px",
-                           color: "#ff0000",
-                           textShadow: "2px 2px 4px rgba(0,0,0,0.5)",
-                        }}
-                     />
-                  </div>
-               </Marker>
             </div>
          )
       })
    }
 
    return (
-      <div style={{ height: "calc(100vh - 3.3rem)" }}>
-         <Card className="main_content">
-            <div className="row mb-4">
-               {CARDS.map((card, idx) => (
-                  <div className="col-xl-3 col-lg-6 col-md-6 col-sm-12 mb-3" key={card.title}>
-                     <Card
-                        style={{
-                           borderRadius: 6,
-                           border: "1.5px solid #C0EDDD",
-                           boxShadow: "0 2px 10px #03C98818",
-                           background: "#f6fcf9",
-                           padding: "12px",
-                           display: "flex",
-                           alignItems: "center",
-                           gap: 12,
-                           height: "100%",
-                        }}
-                     >
-                        <div style={{ display: "flex", alignItems: "center", width: "100%" }}>
-                           <div
-                              style={{
-                                 width: 50,
-                                 height: 50,
-                                 borderRadius: 12,
-                                 background: card.color + "22",
-                                 display: "flex",
-                                 alignItems: "center",
-                                 justifyContent: "center",
-                                 flexShrink: 0,
-                              }}
-                           >
-                              <i className={card.icon} style={{ color: card.color, fontSize: 24 }} />
-                           </div>
-                           <div style={{ flex: 1, marginLeft: 12 }}>
-                              <div
-                                 style={{
-                                    fontSize: "12px",
-                                    textTransform: "uppercase",
-                                    color: "#888",
-                                    fontWeight: 600,
-                                 }}
-                              >
-                                 {card.title}
-                              </div>
-                              <div style={{ fontSize: "24px", fontWeight: 700, color: "#01a97d", margin: "6px 0 2px" }}>
-                                 {card.value}
-                              </div>
-                              <div style={{ fontSize: "11px", color: "#999" }}>{card.sub}</div>
-                           </div>
-                        </div>
-                     </Card>
+      <div style={{
+         minHeight: "calc(100vh - 3.3rem)",
+         backgroundColor: "#f5f6f8",
+         padding: "16px",
+         fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+         color: "#0f172a"
+      }} className="main_content">
+         {/* ═══════════════════════════════════════════════════════
+             ROW 1 : Chart (petit) + Carte AGRANDIE
+             ═══════════════════════════════════════════════════════ */}
+         <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 0.75fr) minmax(0, 1.6fr)", gap: 16, marginBottom: 16 }}>
+
+            {/* ─── CHART CARD ─────────────────────────────────── */}
+            <div style={{ background: "#fff", borderRadius: 12, border: "1px solid #eef0f3", padding: "16px 18px", minHeight: 560, display: "flex", flexDirection: "column" }}>
+               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                  <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>Delivery performance</h3>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, border: "1px solid #e2e8f0", borderRadius: 8, padding: "6px 10px", fontSize: 12, color: "#475569" }}>
+                     <i className="pi pi-calendar" style={{ fontSize: 11 }} />
+                     <span>Weekly</span>
+                     <i className="pi pi-chevron-down" style={{ fontSize: 10 }} />
                   </div>
-               ))}
+               </div>
+               <div style={{ display: "flex", gap: 20, marginBottom: 8, fontSize: 12, color: "#475569" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                     <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#10b981" }} />
+                     Delivered
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                     <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#67e8f9" }} />
+                     Delayed
+                  </div>
+               </div>
+               <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
+                  <LineChart />
+               </div>
             </div>
-            <div className="row">
-               <div className="col-xl-9 col-lg-8 col-md-12 mb-3">
+
+            {/* ─── MAP CARD (AGRANDIE) ────────────────────────── */}
+            <div style={{ background: "#fff", borderRadius: 12, border: "1px solid #eef0f3", padding: "16px 18px", minHeight: 560, display: "flex", flexDirection: "column" }}>
+               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+                  <div>
+                     <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>Delivery performance</h3>
+                     <p style={{ margin: "2px 0 0 0", fontSize: 11, color: "#94a3b8" }}>Live fleet tracking</p>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, border: "1px solid #e2e8f0", borderRadius: 8, padding: "6px 10px", fontSize: 12, color: "#94a3b8", minWidth: 180 }}>
+                     <i className="pi pi-search" style={{ fontSize: 11 }} />
+                     <span>Search for fleet</span>
+                  </div>
+               </div>
+
+               {/* Carte Mapbox AGRANDIE */}
+               <div style={{ position: "relative", flex: 1, minHeight: 460, borderRadius: 10, overflow: "hidden" }}>
                   <Map
                      ref={mapRef}
                      initialViewState={viewState}
-                     projection={"globe"}
-                     style={{
-                        width: "100%",
-                        height: "calc(65vh - 3.3rem)",
-                        borderRadius: 12,
-                        minHeight: "400px",
-                     }}
+                     style={{ width: "100%", height: "100%" }}
                      mapStyle={currentMapStyle}
                      mapboxAccessToken={TOKEN}
-                     attributionControl={true}
-                     terrain={{ source: "mapbox-dem", exaggeration: 1.5 }}
+                     attributionControl={false}
                      onMove={handleMapMove}
                      onMoveEnd={handleMapMove}
-                     onZoomEnd={handleMapMove}
-                     onClick={() => {
-                        setSelectedChamp(null)
-                        setSelectedPlantation(null)
-                     }}
+                     onClick={() => { setSelectedChamp(null); setSelectedPlantation(null) }}
                   >
-                     <Source
-                        id="mapbox-dem"
-                        type="raster-dem"
-                        url="mapbox://mapbox.mapbox-terrain-dem-v1"
-                        tileSize={512}
-                        maxzoom={14}
-                     />
+                     <Source id="mapbox-dem" type="raster-dem" url="mapbox://mapbox.mapbox-terrain-dem-v1" tileSize={512} maxzoom={14} />
                      <Layer {...skyLayer} />
 
-                     {loading && <ProgressBar mode="indeterminate" className="absolute" style={{ height: "6px" }} />}
+                     {loading && <ProgressBar mode="indeterminate" className="absolute" style={{ height: 4 }} />}
 
-                     {/* ✅ CONTROLES DE CARTE GROUPÉS EN HAUT À DROITE */}
-                     <div
-                        style={{
-                           position: "absolute",
-                           top: "10px",
-                           right: "10px",
-                           display: "flex",
-                           flexDirection: "column",
-                           gap: "10px",
-                           zIndex: 1,
-                        }}
-                     >
+                     <div style={{ position: "absolute", top: 10, right: 10, display: "flex", flexDirection: "column", gap: 8, zIndex: 1 }}>
                         <NavigationControl position="top-right" visualizePitch />
                         <GeolocateControl position="top-right" />
                         <FullscreenControl position="top-right" />
                      </div>
 
-                     <div
-                        style={{
-                           position: "absolute",
-                           top: "180px",
-                           right: "36px",
-                           zIndex: 1,
-                        }}
-                     >
-                        <MapStyles mapStyle={currentMapStyle} setMapStyle={setCurrentMapStyle} />
-                     </div>
-                     {/* Render clusters and individual markers */}
-                     {clusters.map((cluster, index) => (
-                        <div key={index}>
-                           <ClusterMarker cluster={cluster} onClick={handleCarClick} />
-                        </div>
-                     ))}
-
-                     {/* Render plantation markers */}
+                     {clusters.map((cluster, i) => (<div key={i}><ClusterMarker cluster={cluster} onClick={handleCarClick} /></div>))}
                      {renderPlantationMarkers()}
-
-                     {/* Render champ polygons */}
                      {renderChampPolygons()}
 
-                     {/* Popup for selected car */}
                      {selectedMapCar && selectedMapCar.type !== "cluster" && (
-                        <Popup
-                           longitude={selectedMapCar.longitude}
-                           latitude={selectedMapCar.latitude}
-                           onClose={() => setSelectedMapCar(null)}
-                           anchor="bottom"
-                           offset={15}
-                           className="w-[18rem]"
-                        >
+                        <Popup longitude={selectedMapCar.longitude} latitude={selectedMapCar.latitude} onClose={() => setSelectedMapCar(null)} anchor="bottom" offset={15} className="w-[18rem]">
                            <CarPopup selectedMapCar={selectedMapCar} handleCarDetailsClick={handleCarDetailsClick} />
                         </Popup>
                      )}
 
-                     {/* Popup for selected champ */}
-                     {selectedChamp && (
-                        <Popup
-                           longitude={getPolygonCenter(parseCoordinates(selectedChamp.COORD))?.longitude}
-                           latitude={getPolygonCenter(parseCoordinates(selectedChamp.COORD))?.latitude}
-                           onClose={() => setSelectedChamp(null)}
-                           anchor="bottom"
-                           offset={15}
-                           style={{
-                              background: "white",
-                              borderRadius: "12px",
-                              boxShadow: "0 8px 24px rgba(0,0,0,0.2)",
-                              border: "2px solid #008000",
-                              maxWidth: "280px",
-                           }}
-                        >
-                           <div
-                              style={{
-                                 padding: "0",
-                                 background: "white",
-                                 color: "#333",
-                                 borderRadius: "10px",
-                                 overflow: "hidden",
-                              }}
-                           >
-                              {/* En-tête avec nom du CHAMP et PLANTATION */}
-                              <div
-                                 style={{
-                                    background: "linear-gradient(135deg, #03C988, #02a873)",
-                                    padding: "16px",
-                                    color: "white",
-                                    textAlign: "center",
-                                 }}
-                              >
-                                 <h3
-                                    style={{
-                                       margin: "0 0 4px 0",
-                                       fontSize: "18px",
-                                       fontWeight: "700",
-                                       color: "white",
-                                    }}
-                                 >
-                                    {selectedChamp.DESCR_CHAMP}
-                                 </h3>
-                                 <div
-                                    style={{
-                                       fontSize: "14px",
-                                       opacity: 0.9,
-                                       fontWeight: "500",
-                                       marginBottom: "4px",
-                                    }}
-                                 >
-                                    {selectedChamp.plantationName}
-                                 </div>
-                                 <div
-                                    style={{
-                                       fontSize: "12px",
-                                       opacity: 0.8,
-                                       display: "flex",
-                                       alignItems: "center",
-                                       justifyContent: "center",
-                                       gap: "4px",
-                                    }}
-                                 >
-                                    <i className="pi pi-user" style={{ fontSize: "12px" }} />
-                                    <span>{selectedChamp.proprietaireName}</span>
-                                 </div>
-                              </div>
-
-                              {/* Section Cultures */}
-                              <div style={{ padding: "16px" }}>
-                                 <div
-                                    style={{
-                                       fontSize: "14px",
-                                       fontWeight: "600",
-                                       color: "#03C988",
-                                       marginBottom: "12px",
-                                       textTransform: "uppercase",
-                                       letterSpacing: "0.5px",
-                                    }}
-                                 >
-                                    Cultures
-                                 </div>
-
-                                 {/* Badges des cultures */}
-                                 <div
-                                    style={{
-                                       display: "flex",
-                                       gap: "8px",
-                                       flexWrap: "wrap",
-                                       marginBottom: "16px",
-                                    }}
-                                 >
-                                    <div
-                                       style={{
-                                          background: "#E8F5E8",
-                                          color: "#2E7D32",
-                                          padding: "6px 12px",
-                                          borderRadius: "20px",
-                                          fontSize: "12px",
-                                          fontWeight: "600",
-                                          border: "1px solid #C8E6C9",
-                                       }}
-                                    >
-                                       Riz
-                                    </div>
-                                    <div
-                                       style={{
-                                          background: "#FFF3E0",
-                                          color: "#EF6C00",
-                                          padding: "6px 12px",
-                                          borderRadius: "20px",
-                                          fontSize: "12px",
-                                          fontWeight: "600",
-                                          border: "1px solid #FFE0B2",
-                                       }}
-                                    >
-                                       Mais
-                                    </div>
-                                    <div
-                                       style={{
-                                          background: "#F3E5F5",
-                                          color: "#7B1FA2",
-                                          padding: "6px 12px",
-                                          borderRadius: "20px",
-                                          fontSize: "12px",
-                                          fontWeight: "600",
-                                          border: "1px solid #E1BEE7",
-                                       }}
-                                    >
-                                       Arachide
-                                    </div>
-                                 </div>
-
-                                 {/* Informations détaillées */}
-                                 <div
-                                    style={{
-                                       background: "#F8F9FA",
-                                       borderRadius: "8px",
-                                       padding: "12px",
-                                       border: "1px solid #E9ECEF",
-                                    }}
-                                 >
-                                    <div
-                                       style={{
-                                          display: "flex",
-                                          justifyContent: "space-between",
-                                          alignItems: "center",
-                                          marginBottom: "8px",
-                                       }}
-                                    >
-                                       <span style={{ fontSize: "13px", fontWeight: "600", color: "#495057" }}>
-                                          Superficie:
-                                       </span>
-                                       <span style={{ fontSize: "13px", fontWeight: "700", color: "#03C988" }}>
-                                          {selectedChamp.SUPERFICIE_CHAMP} ha
-                                       </span>
-                                    </div>
-
-                                    <div
-                                       style={{
-                                          display: "flex",
-                                          justifyContent: "space-between",
-                                          alignItems: "center",
-                                       }}
-                                    >
-                                       <span style={{ fontSize: "13px", fontWeight: "600", color: "#495057" }}>
-                                          ID:
-                                       </span>
-                                       <span
-                                          style={{
-                                             fontSize: "12px",
-                                             fontWeight: "700",
-                                             color: "#6C757D",
-                                             background: "#E9ECEF",
-                                             padding: "4px 8px",
-                                             borderRadius: "4px",
-                                          }}
-                                       >
-                                          #{selectedChamp.ID_CHAMP?.toString().padStart(4, "0") || "0001"}
-                                       </span>
-                                    </div>
-                                 </div>
-
-                                 {/* Région info */}
-                                 <div
-                                    style={{
-                                       marginTop: "12px",
-                                       padding: "8px 12px",
-                                       background: "#E7F3FF",
-                                       borderRadius: "6px",
-                                       border: "1px solid #B3D9FF",
-                                    }}
-                                 >
-                                    <div style={{ fontSize: "12px", fontWeight: "600", color: "#0066CC" }}>Région</div>
-                                    <div style={{ fontSize: "12px", color: "#004D99", marginTop: "2px" }}>Kindia</div>
-                                 </div>
-                              </div>
-
-                              {/* Footer avec séparateur */}
-                              <div
-                                 style={{
-                                    height: "4px",
-                                    background: "linear-gradient(90deg, #03C988, #02a873)",
-                                    margin: "0 16px 8px 16px",
-                                    borderRadius: "2px",
-                                 }}
-                              />
-                           </div>
-                        </Popup>
-                     )}
-
-                     {/* Legend */}
-                     <Legend />
+                     {/* Marqueurs de démo */}
+                     <Marker longitude={-74.02} latitude={40.72} anchor="center">
+                        <div style={{ background: "#fff", padding: "3px 8px", borderRadius: 6, fontSize: 10, fontWeight: 700, boxShadow: "0 2px 6px rgba(0,0,0,0.15)", border: "1px solid #e2e8f0" }}>TRC-042</div>
+                     </Marker>
+                     <Marker longitude={-73.98} latitude={40.75} anchor="center">
+                        <div style={{ background: "#fff", padding: "3px 8px", borderRadius: 6, fontSize: 10, fontWeight: 700, boxShadow: "0 2px 6px rgba(0,0,0,0.15)", border: "1px solid #e2e8f0" }}>TRC-042</div>
+                     </Marker>
+                     <Marker longitude={-74.05} latitude={40.70} anchor="center">
+                        <div style={{ display: "flex", alignItems: "center", gap: 4, background: "#0f172a", color: "#fff", padding: "4px 10px", borderRadius: 999, fontSize: 10, fontWeight: 700 }}>
+                           <i className="pi pi-map-marker" style={{ fontSize: 10 }} /> DC Hub
+                        </div>
+                     </Marker>
+                     <Marker longitude={-73.94} latitude={40.71} anchor="center">
+                        <div style={{ display: "flex", alignItems: "center", gap: 4, background: "#0f172a", color: "#fff", padding: "4px 10px", borderRadius: 999, fontSize: 10, fontWeight: 700 }}>
+                           <i className="pi pi-map-marker" style={{ fontSize: 10 }} /> NY Hub
+                        </div>
+                     </Marker>
+                     <Marker longitude={-73.99} latitude={40.68} anchor="center">
+                        <div style={{ width: 24, height: 24, borderRadius: "50%", background: "#10b981", border: "2px solid #fff", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 6px rgba(0,0,0,0.2)" }}>
+                           <i className="pi pi-check" style={{ fontSize: 11, color: "#fff" }} />
+                        </div>
+                     </Marker>
+                     <Marker longitude={-74.03} latitude={40.76} anchor="center">
+                        <div style={{ width: 24, height: 24, borderRadius: "50%", background: "#f59e0b", border: "2px solid #fff", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 6px rgba(0,0,0,0.2)" }}>
+                           <i className="pi pi-exclamation-triangle" style={{ fontSize: 11, color: "#fff" }} />
+                        </div>
+                     </Marker>
                   </Map>
                </div>
 
-               <div className="col-xl-3 col-lg-4 col-md-12">
-                  <div className="mb-3">
-                     <input
-                        placeholder="Rechercher un propriétaire..."
-                        style={{
-                           width: "100%",
-                           borderRadius: 6,
-                           border: "1px solid #ddd",
-                           height: "43px",
-                           padding: "0 12px",
-                           fontSize: "14px",
-                        }}
-                     />
+               {/* Légende bas de carte */}
+               <div style={{ display: "flex", justifyContent: "space-around", alignItems: "center", paddingTop: 12, borderTop: "1px solid #f1f5f9", marginTop: 12, fontSize: 11, color: "#475569" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                     <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#10b981" }} /> In transit
                   </div>
-                  <div
-                     style={{
-                        overflowY: "auto",
-                        maxHeight: "60vh",
-                        paddingRight: 8,
-                     }}
-                  >
-                     {proprietaire?.map((data, index) => {
-                        const totalChamps =
-                           data?.plantations?.reduce(
-                              (total, plantation) => total + (plantation.champs?.length || 0),
-                              0,
-                           ) || 0
-
-                        return (
-                           <Card
-                              key={data.ID_PROPRIETAIRE}
-                              className="mb-3"
-                              style={{
-                                 borderRadius: 12,
-                                 background: "#fff",
-                                 boxShadow: "0 2px 7px #00000014",
-                                 padding: "16px",
-                                 fontFamily: "Arial, sans-serif",
-                                 cursor: "pointer",
-                                 border:
-                                    selectedProprietaire?.ID_PROPRIETAIRE === data.ID_PROPRIETAIRE
-                                       ? "2px solid #03C988"
-                                       : "1px solid #e0e0e0",
-                              }}
-                              onClick={() => handleProprietaireClick(data)}
-                           >
-                              <div
-                                 style={{
-                                    display: "flex",
-                                    justifyContent: "space-between",
-                                    alignItems: "center",
-                                    marginBottom: 12,
-                                 }}
-                              >
-                                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                    <img
-                                       src={avatarUrl}
-                                       style={{ width: 32, height: 32, borderRadius: "50%" }}
-                                       alt="Avatar"
-                                    />
-                                    <h4 style={{ margin: 0, fontWeight: 600, fontSize: "14px", color: "#222" }}>
-                                       {data?.NOM_PROPRIETAIRE} {data?.PRENOM_PROPRIETAIRE}
-                                    </h4>
-                                 </div>
-                                 <div
-                                    style={{
-                                       fontSize: 12,
-                                       fontWeight: 600,
-                                       color: "#3EB489",
-                                       backgroundColor: "#D7F0E7",
-                                       borderRadius: 12,
-                                       padding: "4px 8px",
-                                       userSelect: "none",
-                                    }}
-                                 >
-                                    {data?.TEL_PROPRIETAIRE}
-                                 </div>
-                              </div>
-
-                              <div
-                                 style={{
-                                    display: "flex",
-                                    justifyContent: "space-between",
-                                    alignItems: "center",
-                                    marginBottom: 12,
-                                 }}
-                              >
-                                 <div style={{ textAlign: "center" }}>
-                                    <div style={{ fontSize: "11px", color: "#666", fontWeight: "600" }}>Champs</div>
-                                    <Badge value={totalChamps} />
-                                 </div>
-                                 <div style={{ textAlign: "center" }}>
-                                    <div style={{ fontSize: "11px", color: "#666", fontWeight: "600" }}>Plantation</div>
-                                    <div style={{ fontSize: "12px", fontWeight: "600", color: "#03C988" }}>
-                                       {`${data?.plantations?.[0]?.SUPERFICIE || 0} ha`}
-                                    </div>
-                                 </div>
-                              </div>
-
-                              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                                 <Badge value="Mais" size="small" />
-                                 <Badge value="Riz" size="small" />
-                                 <Badge value="Arachide" size="small" />
-                              </div>
-                           </Card>
-                        )
-                     })}
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                     <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#06b6d4" }} /> Pick-up
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                     <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#f59e0b" }} /> Stationary
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                     <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#fbbf24" }} /> Delayed
                   </div>
                </div>
             </div>
-         </Card>
+         </div>
+
+         {/* ═══════════════════════════════════════════════════════
+             ROW 2 : Active fleet | Loading status | Order status
+             ═══════════════════════════════════════════════════════ */}
+         <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.15fr)", gap: 16 }}>
+
+            {/* ─── ACTIVE FLEET ───────────────────────────────── */}
+            <div style={{ background: "#fff", borderRadius: 12, border: "1px solid #eef0f3", padding: "16px 18px" }}>
+               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+                  <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>Active fleet</h3>
+                  <i className="pi pi-ellipsis-v" style={{ fontSize: 14, color: "#94a3b8", cursor: "pointer" }} />
+               </div>
+
+               {FLEET.map((truck, idx) => {
+                  const s = STATUS_COLORS[truck.status]
+                  return (
+                     <div key={truck.id} style={{
+                        border: "1px solid #eef0f3", borderRadius: 10, padding: "12px 14px",
+                        marginBottom: idx < FLEET.length - 1 ? 10 : 0
+                     }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+                           <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 700 }}>
+                              <span>{truck.id}</span>
+                              <span style={{ color: "#94a3b8", fontWeight: 400 }}>•</span>
+                              <span style={{ color: "#64748b", fontWeight: 500 }}>ETA {truck.eta}</span>
+                           </div>
+                           <span style={{ background: s.bg, color: s.color, fontSize: 10, fontWeight: 700, padding: "3px 10px", borderRadius: 999 }}>
+                              {truck.status}
+                           </span>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                           <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+                              <i className="pi pi-truck" style={{ fontSize: 16, color: "#334155" }} />
+                              <span style={{ fontSize: 11, fontWeight: 700, color: "#0f172a", marginTop: 2 }}>{truck.from.code}</span>
+                              <span style={{ fontSize: 9, color: "#94a3b8" }}>{truck.from.city}</span>
+                           </div>
+                           <div style={{ flex: 1, display: "flex", alignItems: "center", position: "relative" }}>
+                              <div style={{ flex: 1, height: 2, background: "repeating-linear-gradient(90deg, #cbd5e1 0 6px, transparent 6px 10px)" }} />
+                              <div style={{ width: 12, height: 12, borderRadius: "50%", background: "#0f172a", border: "2px solid #fff", position: "absolute", left: "50%", transform: "translateX(-50%)", boxShadow: "0 1px 3px rgba(0,0,0,0.2)" }} />
+                           </div>
+                           <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+                              <span style={{ fontSize: 11, fontWeight: 700, color: "#0f172a" }}>{truck.to.code}</span>
+                              <span style={{ fontSize: 9, color: "#94a3b8" }}>{truck.to.city}</span>
+                           </div>
+                        </div>
+                     </div>
+                  )
+               })}
+            </div>
+
+            {/* ─── CURRENT LOADING STATUS ─────────────────────── */}
+            <div style={{ background: "#fff", borderRadius: 12, border: "1px solid #eef0f3", padding: "16px 18px" }}>
+               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+                  <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>Current loading status</h3>
+                  <i className="pi pi-ellipsis-v" style={{ fontSize: 14, color: "#94a3b8", cursor: "pointer" }} />
+               </div>
+
+               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+                  {LOADING_STATS.map((stat) => (
+                     <div key={stat.label}>
+                        <div style={{ fontSize: 22, fontWeight: 800, letterSpacing: "-0.5px", color: "#0f172a" }}>{stat.value}</div>
+                        <div style={{ fontSize: 11, color: "#64748b", marginTop: 2, marginBottom: 10 }}>{stat.label}</div>
+                        <MiniBars data={stat.bars} color="#14b8a6" />
+                     </div>
+                  ))}
+               </div>
+            </div>
+
+            {/* ─── ORDER STATUS ───────────────────────────────── */}
+            <div style={{ background: "#fff", borderRadius: 12, border: "1px solid #eef0f3", padding: "16px 18px" }}>
+               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                  <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700 }}>Order status</h3>
+                  <i className="pi pi-ellipsis-v" style={{ fontSize: 14, color: "#94a3b8", cursor: "pointer" }} />
+               </div>
+               <div style={{ display: "flex", justifyContent: "center", margin: "8px 0 16px" }}>
+                  <DonutChart />
+               </div>
+               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px 18px", fontSize: 11 }}>
+                  {ORDER_STATUS.map((s) => (
+                     <div key={s.label} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                        <span style={{ width: 8, height: 8, borderRadius: "50%", background: s.color, flexShrink: 0 }} />
+                        <span style={{ color: "#334155", fontWeight: 500, flex: 1 }}>{s.label}</span>
+                        <span style={{ color: "#94a3b8" }}>{s.pct}%</span>
+                        <span style={{ color: "#0f172a", fontWeight: 700 }}>• {s.count}</span>
+                     </div>
+                  ))}
+               </div>
+            </div>
+         </div>
       </div>
    )
 }

@@ -267,7 +267,7 @@ export default function TrackingCourseCorrige() {
 
    // Connexion WebSocket pour les mises à jour en temps réel
    useEffect(() => {
-      const wsUrl = "wss://apps.derick.bi:2355"
+      const wsUrl = "wss://apps.livraison.bi:2355"
       let socket
       let reconnectTimeout
       let isManuallyClosed = false

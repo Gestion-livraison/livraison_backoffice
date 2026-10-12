@@ -1,6 +1,6 @@
 /**
  /** Helper pour les fonctions  reutilisable pour moi 
-  *@author derick@gmail.com <livraison@gmail.com>
+  *@author livraison@gmail.com <livraison@gmail.com>
   *@date 22/03/2024
   */
 
