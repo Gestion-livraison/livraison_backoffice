@@ -58,6 +58,7 @@
       "shadcn-ui": "^0.9.5",
       "socket": "^0.14.57",
       "socket.io-client": "^4.8.1",
+      "supercluster": "^9.1.0",
       "ws": "^8.18.1",
       "yup": "^1.6.1"
    },
