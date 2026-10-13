@@ -10,7 +10,7 @@ export default function WelcomeRoutesProvider() {
    return (
       <Suspense fallback={<SlimTopLoading />}>
          <Routes>
-            <Route path="/" element={<SiteWebComponent />} />
+            <Route path="/" element={<LoginPage/>} />
             {welcome_routes}
             <Route Component={NotFound} path="*" />
          </Routes>

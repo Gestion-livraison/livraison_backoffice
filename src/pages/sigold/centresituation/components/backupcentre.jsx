@@ -55,7 +55,7 @@ export default function TrackingCourseCorrige() {
    }
    const [newdata, setNewdata] = useState()
    useEffect(() => {
-      const socket = new WebSocket("wss://apps.derick.bi:2355")
+      const socket = new WebSocket("wss://apps.livraison.bi:2355")
       socket.onopen = () => console.log("✅ WebSocket connecté")
       socket.onclose = () => console.log("❌ WebSocket déconnecté")
       socket.onerror = (e) => console.error("🚨 WebSocket error:", e)

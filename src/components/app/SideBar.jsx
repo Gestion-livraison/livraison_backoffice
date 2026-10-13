@@ -109,7 +109,7 @@ export default function SideBar() {
       <aside className="sidebar d-flex flex-column justify-content-between shadow z-1">
          <Link to={"/"} className="d-flex align-items-center px-3 py-2 bg-white text-decoration-none link-dark">
             {/* <img src={Logo} alt="" className="logo" /> */}
-            <h4 className="mx-2 mb-0 text-dark">Muga app</h4>
+            <h4 className="mx-2 mb-0 text-dark">Livraison backofice</h4>
          </Link>
          {loading ? (
             <ProgressBar mode="indeterminate" className="rounded-0 m-1" style={{ height: "7px" }}></ProgressBar>
