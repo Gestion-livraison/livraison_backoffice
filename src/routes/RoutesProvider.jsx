@@ -31,6 +31,9 @@ import { userSelector } from "../store/selectors/userSelector";
 import ChauffeurDashboardResponsive from "../pages/espacepersonnel/ChauffeurEspaceComponent";
 import Gestion_itineraire_routes from "./gestion_itineraire/gestion_itineraire_routes";
 import incident_routes from "./incident/incident_routes";
+import type_produits_routes from "./typeproduit/typeproduit_routes";
+import produit_routes from "./produit/produit_routes";
+import client_routes from "./clients/clients_routes";
 
 export default function RoutesProvider() {
    const user=useSelector(userSelector)
@@ -39,7 +42,7 @@ export default function RoutesProvider() {
          <Routes>
             {/* <Route path="/" element={<RootPage />}></Route>  */}
             <Route path="/" element={<Centre_situation />}></Route> 
-            {/* {sidebar_routes} */}
+            {sidebar_routes}
             {/* {centre_situation_routes} */}
             {administration_routes}
             {tracking_routes}
@@ -57,13 +60,12 @@ export default function RoutesProvider() {
             {sim_management_routes}
             {gestionaire_routes}
             {tableauBordGeneral_routes}
-            {anomalie_routes}
-            {Gestion_entreSortie_routes}
+            
             {profil_routes}
             {chat_app_routes}
-            {chauffeurespace_routes}
-            {Gestion_itineraire_routes}
-            {incident_routes}
+            {type_produits_routes}
+            {produit_routes}
+            {client_routes}
             <Route Component={NotFound} path="*" />
          </Routes>
       </Suspense>

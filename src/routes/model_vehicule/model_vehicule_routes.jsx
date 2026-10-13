@@ -4,7 +4,7 @@ import { Route } from "react-router-dom";
 const Model_list_page = lazy(() => import("../../pages/model_vehicule/Model_vehicule_list"));
 export const model_vehicule_routes_items = {
     entreprise: {
-        path: "modele_vehicule",
+        path: "model",
         name: "modele_vehicule",
         component: Model_list_page
     },

@@ -9,7 +9,7 @@ import removeUserDataAndCaches from '../utils/removeUserDataAndCaches';
 
 export const API_URL = false
           ? "https://apps.livraison.bi:9033"
-          : "http://192.168.216.1:3000";
+          : "http://192.168.216.1:8000";
 const initialOptions = {
     method: 'GET',
     cacheData: false,
