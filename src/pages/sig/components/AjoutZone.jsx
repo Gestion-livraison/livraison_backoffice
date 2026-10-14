@@ -176,7 +176,7 @@ export default function AjoutZone({ visible, setVisible, features, features1, fe
          }}
          headerClassName="text-white"
          headerStyle={{
-            background: "#840410",
+            background:"#0b7580"
          }}
          maximizable
          style={{ width: "40vw" }}

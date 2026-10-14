@@ -147,7 +147,7 @@ export default function GestionentreSortieComponent({ visible, setVisible, fetch
             resizable={false}
             headerClassName="text-white"
             headerStyle={{
-               background: "#840410",
+               background:"#0b7580"
             }}
             maximizable
          >

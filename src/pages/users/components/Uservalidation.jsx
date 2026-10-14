@@ -124,7 +124,7 @@ export default function Uservalidation({ visible, setVisible,datadone,fetchmodel
             resizable={false}
             headerClassName="text-white"
             headerStyle={{
-            background: "#840410",
+            background:"#0b7580",
             position: "top",
             }}
             maximizable

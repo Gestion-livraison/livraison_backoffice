@@ -208,7 +208,7 @@ export default function Model_vehiculeComponent({ visible, setVisible, fetchmode
                 resizable={false}
                 headerClassName="text-white"
                 headerStyle={{
-                    background: "#840410"
+                    background:"#0b7580"
                 }}
             >
                 {loading?<div>
@@ -305,6 +305,9 @@ export default function Model_vehiculeComponent({ visible, setVisible, fetchmode
                             className="mt-3 ml-3"
                             size="small"
                             disabled={isSubmitting}
+                            style={{
+                        background:"#0b7580"
+                     }}
                         />
                     </div>
                 </form>}

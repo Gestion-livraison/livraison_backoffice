@@ -362,7 +362,7 @@ export default function SideMap({ affectation, fetchpolygone, fetchaffectation }
             border: "1px solid #BDC3C7",
          }}
       >
-         <div className="p-3" style={{ background: "#840410", color: "#ECF0F1" }}>
+         <div className="p-3" style={{ background:"#0b7580", color: "#ECF0F1" }}>
             <InputText placeholder="Recherche..." className="w-full" />
          </div>
 
@@ -439,7 +439,7 @@ export default function SideMap({ affectation, fetchpolygone, fetchaffectation }
             resizable={false}
             headerClassName="text-white"
             headerStyle={{
-               background: "#840410",
+               background:"#0b7580"
             }}
             maximizable
          >

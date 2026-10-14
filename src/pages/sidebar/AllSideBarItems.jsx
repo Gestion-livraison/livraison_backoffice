@@ -11,14 +11,20 @@ export default function AllSideBarItems() {
             <div className="d-flex  sidebar_items justify-content-between align-items-center mb-2">
                <div className="d-flex mt-2 mb-3">
                   <Button
-                     className={`custom-button-dashboard ${activeDashboard === "itemsGroupe" ? "active" : ""} mr-2`}
+                     className={`border-none custom-button-dashboard ${activeDashboard === "itemsGroupe" ? "active" : ""} mr-2`}
                      onClick={() => setActiveDashboard("itemsGroupe")}
+                     style={{
+                        background:"#0b7580"
+                     }}
                   >
                      Sidebar item group
                   </Button>
                   <Button
-                     className={`custom-button-dashboard ${activeDashboard === "items" ? "active" : ""} mr-2`}
+                     className={`border-none custom-button-dashboard ${activeDashboard === "items" ? "active" : ""} mr-2`}
                      onClick={() => setActiveDashboard("items")}
+                     style={{
+                        background:"#0b7580"
+                     }}
                   >
                      Sidebar items
                   </Button>

@@ -431,7 +431,7 @@ export default function GestionEntreSortie({ setVisible, visible, datadone,fetch
             resizable={false}
             headerClassName="text-white"
             headerStyle={{
-               background: "#840410",
+               background:"#0b7580"
             }}
             maximizable
          >

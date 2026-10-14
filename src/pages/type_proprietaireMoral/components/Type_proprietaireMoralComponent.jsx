@@ -185,7 +185,7 @@ export default function Type_proprietaireMoralComponent({ visible, setVisible, f
                 draggable={false}
                 resizable={false}
                 headerClassName="text-white"
-                headerStyle={{ background: "#840410" }}
+                headerStyle={{ background:"#0b7580" }}
             >
                 <form className="form w-100 mt-5" onSubmit={handleSubmit}>
                     <div className="row">
@@ -242,6 +242,9 @@ export default function Type_proprietaireMoralComponent({ visible, setVisible, f
                             className="mt-3 ml-3"
                             size="small"
                             disabled={isSubmitting}
+                            style={{
+                        background:"#0b7580"
+                     }}
                         />
                     </div>
                 </form>

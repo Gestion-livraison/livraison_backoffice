@@ -165,7 +165,7 @@ export default function TypeProprietaireComponent({ visible, setVisible, fetchma
          draggable={false}
          resizable={false}
          headerClassName="text-white"
-         headerStyle={{ background: "#840410" }}
+         headerStyle={{ background:"#0b7580" }}
       >
          <form className="form w-100 mt-5" onSubmit={handleSubmit}>
             <div className="row">

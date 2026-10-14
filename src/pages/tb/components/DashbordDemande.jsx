@@ -182,7 +182,7 @@ export default function DashbordDemande() {
         modal
          headerClassName="text-white"
             headerStyle={{
-               background: "#840410",
+               background:"#0b7580"
             }}
       >
         {selectedDemandes.length > 0 ? (

@@ -48,7 +48,7 @@ export default function DocumentChauffeur({ visible, setVisible, donnee }) {
             resizable={false}
             headerClassName="text-white"
             headerStyle={{
-               background: "#840410",
+               background:"#0b7580"
             }}
          >
             <div className="grid mt-5">
@@ -78,7 +78,7 @@ export default function DocumentChauffeur({ visible, setVisible, donnee }) {
             resizable={false}
             headerClassName="text-white"
             headerStyle={{
-               background: "#840410",
+               background:"#0b7580"
             }}
             header={documents.find((d) => donnee?.chauffeur?.[d.key] === selectedImage)?.label || "Document"}
          >

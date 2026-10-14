@@ -489,7 +489,7 @@ export default function VehiculeModal({ visible, setVisible, fetchVehicule,datad
          resizable={false}
          headerClassName="text-white"
          headerStyle={{
-            background: "#840410",
+            background:"#0b7580"
          }}
          maximizable
       >
@@ -1329,6 +1329,9 @@ export default function VehiculeModal({ visible, setVisible, fetchVehicule,datad
                      className="mt-3 ml-3"
                      size="small"
                      disabled={isSubmitting}
+                     style={{
+                        background:"#0b7580"
+                     }}
                   />
                </div>
             </form>

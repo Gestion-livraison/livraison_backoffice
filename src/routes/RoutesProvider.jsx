@@ -34,13 +34,15 @@ import incident_routes from "./incident/incident_routes";
 import type_produits_routes from "./typeproduit/typeproduit_routes";
 import produit_routes from "./produit/produit_routes";
 import client_routes from "./clients/clients_routes";
+import stock_routes from "./stock/stock_routes";
+import StockChart from "../pages/dashbord/DashbordPrincipal";
 
 export default function RoutesProvider() {
    const user=useSelector(userSelector)
    return (
       <Suspense fallback={<SlimTopLoading />}>
          <Routes>
-            {/* <Route path="/" element={<RootPage />}></Route>  */}
+            {/* <Route path="/" element={<StockChart />}></Route>  */}
             <Route path="/" element={<Centre_situation />}></Route> 
             {sidebar_routes}
             {/* {centre_situation_routes} */}
@@ -66,6 +68,7 @@ export default function RoutesProvider() {
             {type_produits_routes}
             {produit_routes}
             {client_routes}
+            {stock_routes}
             <Route Component={NotFound} path="*" />
          </Routes>
       </Suspense>

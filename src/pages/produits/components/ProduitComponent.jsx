@@ -232,7 +232,7 @@ export default function ProduitComponent({ visible, setVisible, fetchmarque, dat
          resizable={false}
          headerClassName="text-white"
          headerStyle={{
-            background: "#840410",
+            background:"#0b7580"
          }}
          maximizable
       >
@@ -345,6 +345,9 @@ export default function ProduitComponent({ visible, setVisible, fetchmarque, dat
                   className="mt-3 ml-3"
                   size="small"
                   disabled={isSubmitting}
+                  style={{
+                        background:"#0b7580"
+                     }}
                />
             </div>
          </form>

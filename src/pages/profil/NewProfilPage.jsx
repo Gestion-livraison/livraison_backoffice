@@ -214,7 +214,7 @@ const NewProfilPage = ({ IsVisible, setIsVisible, fetchProfil }) => {
    return (
       <Dialog
          header="Nouveau Profil"
-         headerStyle={{ background: "#840410" }}
+         headerStyle={{ background:"#0b7580" }}
          headerClassName="text-white"
          visible={IsVisible}
          position="center"

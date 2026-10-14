@@ -167,7 +167,7 @@ export default function Type_produitComponent({ visible, setVisible, fetchmarque
          draggable={false}
          resizable={false}
          headerClassName="text-white"
-         headerStyle={{ background: "#840410" }}
+         headerStyle={{ background:"#0b7580" }}
       >
          <form className="form w-100 mt-5" onSubmit={handleSubmit}>
             <div className="row">
@@ -217,6 +217,9 @@ export default function Type_produitComponent({ visible, setVisible, fetchmarque
                   className="mt-3 ml-3"
                   size="small"
                   disabled={isSubmitting}
+                  style={{
+                        background:"#0b7580"
+                     }}
                />
             </div>
          </form>

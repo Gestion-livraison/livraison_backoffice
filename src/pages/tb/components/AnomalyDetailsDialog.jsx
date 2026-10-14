@@ -18,7 +18,7 @@ export default function AnomalyDetailsDialog({ visible, setVisible, anomalies, f
             resizable={false}
             headerClassName="text-white"
             headerStyle={{
-               background: "#840410",
+               background:"#0b7580"
             }}
          >
             <div className="mt-5">

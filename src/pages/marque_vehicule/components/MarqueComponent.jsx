@@ -183,7 +183,7 @@ export default function MarqueComponent({ visible, setVisible, fetchmarque,datad
                 resizable={false}
                 headerClassName="text-white"
                 headerStyle={{
-                    background: "#840410"
+                    background:"#0b7580"
                 }}
             >
                 <form className="form w-100 mt-5" onSubmit={handleSubmit}>
@@ -241,6 +241,9 @@ export default function MarqueComponent({ visible, setVisible, fetchmarque,datad
                             className="mt-3 ml-3"
                             size="small"
                             disabled={isSubmitting}
+                            style={{
+                        background:"#0b7580"
+                     }}
                         />
                     </div>
                 </form>

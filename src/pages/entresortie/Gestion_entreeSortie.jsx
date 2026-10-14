@@ -1716,7 +1716,7 @@ export default function Gestion_entreSortie() {
             resizable={false}
             headerClassName="text-white"
             headerStyle={{
-               background: "#840410",
+               background:"#0b7580"
             }}
             maximizable
             footerClassName="flex justify-end"

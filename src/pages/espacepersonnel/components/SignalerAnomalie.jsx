@@ -348,7 +348,7 @@ export default function SignalerAnomalie({ setVisible, visible, datadone, fetchm
             resizable={false}
             headerClassName="text-white"
             headerStyle={{
-               background: "#840410",
+               background:"#0b7580"
             }}
             maximizable
          >

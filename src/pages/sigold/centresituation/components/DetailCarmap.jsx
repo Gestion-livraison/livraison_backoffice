@@ -89,7 +89,7 @@ export default function DetailCarmap({ visible, setVisible, data }) {
          }}
          headerClassName="text-white"
          headerStyle={{
-            background: "#840410",
+            background:"#0b7580"
          }}
          maximizable
          style={{ width: "60vw" }}

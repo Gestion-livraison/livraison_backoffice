@@ -182,7 +182,7 @@ export default function AnomalieComponent({ visible, setVisible, fetchmodele, da
                 resizable={false}
                 headerClassName="text-white"
                 headerStyle={{
-                    background: "#840410"
+                    background:"#0b7580"
                 }}
             >
                 {loading?<div>
