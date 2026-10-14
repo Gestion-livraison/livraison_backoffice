@@ -38,28 +38,13 @@ export default function Tableau_General() {
                <div className="col-md-6 mb-4">
                   <DashbordVehiculeEtat />
                </div>
-               <div className="col-md-6 mb-4">
-                  <DashbordvehiculeProprietaire />
-               </div>
-               <div className="col-md-6 mb-4">
-                  <DashbordVehiculeAssurence />
-               </div>
-
+             
                <div className="col-md-6 mb-4">
                   <DashbordVehiculeMarque />
                </div>
-               <div className="col-md-6 mb-4">
-                  <Dashbordvehiculechauffeur />
-               </div>
-               <div className="col-md-6 mb-4">
-                  <DashborbdAnomalie />
-               </div>
-               <div className="col-md-6">
-                  <RetourVehiculeDashboard />
-               </div>
-               <div className="col-md-6">
-                  <DashbordDemande />
-               </div>
+             
+              
+              
             </div>
          </div>
       </>
