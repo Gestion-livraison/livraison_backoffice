@@ -13,6 +13,7 @@ import Loading from "../../components/app/Loading"
 import { useIntl } from "react-intl"
 import { userSelector } from "../../store/selectors/userSelector"
 import ProduitComponent from "./components/ProduitComponent"
+import { Image } from "primereact/image"
 
 export default function Type_proprietaireMoral() {
    const [selectedCity, setSelectedCity] = useState(null)
@@ -341,14 +342,40 @@ export default function Type_proprietaireMoral() {
                      // size="normal"
                   >
                      <Column
-                        field="DESCRIPTION"
-                        header="Description"
-                        sortable
+                        field="PROPRIETAIRE"
+                        header="Produit"
+                        frozen
+                        headerStyle={{ width: "3rem" }}
                         body={(item) => {
-                           return <span>{item.DESCRIPTION}</span>
+                           const css = `
+                                                                                                      .round-indicator .p-image-preview-indicator {
+                                                                                                                border-radius: 50%
+                                                                           }`
+                           return (
+                              <>
+                                 <div className="d-flex round-indicator">
+                                    <Image
+                                       src={item?.LOGO_PATH || ''}
+                                       alt="Image"
+                                       className="rounded-5"
+                                       imageClassName="rounded-5 object-fit-cover"
+                                       imageStyle={{ width: "50px", height: "50px" }}
+                                       style={{ width: "50px", height: "50px" }}
+                                       preview
+                                    />
+                                    <div className="ml-2">
+                                       <div className="font-bold">
+                                          {`${item.DESCRIPTION}`}
+                                       </div>
+                                       
+                                    </div>
+                                 </div>
+                                 <style>{css}</style>
+                              </>
+                           )
                         }}
                      />
-
+                    
                      <Column
                         field="DESCRIPTION"
                         header="Categorie"

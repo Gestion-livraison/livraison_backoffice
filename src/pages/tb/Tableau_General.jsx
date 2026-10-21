@@ -1,16 +1,10 @@
 import HighchartsReact from "highcharts-react-official"
 import * as Highcharts from "highcharts"
-import DashbordvehiculeProprietaire from "./components/DashbordvehiculeProprietaire"
-import DashbordVehiculeAssurence from "./components/DashbordVehiculeAssurence"
-import Dashbordvehiculechauffeur from "./components/DashbordVehiculechauffeur"
 import DashbordVehiculeMarque from "./components/DashbordVehiculeMarque"
 import DashbordVehiculeEtat from "./components/DashborVehiculeEtat"
 import { Card } from "primereact/card"
 import { Calendar } from "primereact/calendar"
 import moment from "moment"
-import DashborbdAnomalie from "./components/DashbordAnomalie"
-import RetourVehiculeDashboard from "./components/RetourVehiculeDashbord"
-import DashbordDemande from "./components/DashbordDemande"
 
 export default function Tableau_General() {
    // Obtenir la date d'aujourd'hui formatée
@@ -38,13 +32,10 @@ export default function Tableau_General() {
                <div className="col-md-6 mb-4">
                   <DashbordVehiculeEtat />
                </div>
-             
+
                <div className="col-md-6 mb-4">
                   <DashbordVehiculeMarque />
                </div>
-             
-              
-              
             </div>
          </div>
       </>
