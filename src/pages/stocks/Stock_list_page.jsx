@@ -11,9 +11,9 @@ import fetchApi from "../../helpers/fetchApi"
 import Loading from "../../components/app/Loading"
 import { setBreadCrumbItemsAction, setToastAction } from "../../store/actions/appActions"
 import StockComponent from "./components/StockComponent"
+import { Image } from "primereact/image"
 
-const formatMontant = (n) =>
-   new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(Number(n) || 0)
+const formatMontant = (n) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(Number(n) || 0)
 
 // Prix unitaire : celui enregistré avec le stock s'il existe, sinon celui du produit
 const prixUnitaireDe = (item) => Number(item?.PRIX_UNITAIRE ?? item?.produit?.PRIX_UNITAIRE) || 0
@@ -218,7 +218,37 @@ export default function StockListPage() {
                      paginatorClassName="rounded"
                      scrollable
                   >
-                     <Column header="Produit" body={(item) => <span>{item.produit?.DESCRIPTION}</span>} />
+                     <Column
+                        field="DESCRIPTION"
+                        header="Produit"
+                        frozen
+                        headerStyle={{ width: "3rem" }}
+                        body={(item) => {
+                           const css = `
+                                                 .round-indicator .p-image-preview-indicator {
+                                                 border-radius: 50%
+                                                 }`
+                           return (
+                              <>
+                                 <div className="d-flex round-indicator">
+                                    <Image
+                                       src={item?.produit?.LOGO_PATH || ""}
+                                       alt="Image"
+                                       className="rounded-5"
+                                       imageClassName="rounded-5 object-fit-cover"
+                                       imageStyle={{ width: "50px", height: "50px" }}
+                                       style={{ width: "50px", height: "50px" }}
+                                       preview
+                                    />
+                                    <div className="ml-2">
+                                       <div className="font-bold">{`${item?.produit?.DESCRIPTION}`}</div>
+                                    </div>
+                                 </div>
+                                 <style>{css}</style>
+                              </>
+                           )
+                        }}
+                     />
 
                      <Column
                         header="Catégorie"
@@ -232,10 +262,7 @@ export default function StockListPage() {
 
                      <Column field="QUANTITE" header="Quantité" sortable />
 
-                     <Column
-                        header="Total"
-                        body={(item) => <strong>{formatMontant(totalDe(item))} fbu</strong>}
-                     />
+                     <Column header="Total" body={(item) => <strong>{formatMontant(totalDe(item))} fbu</strong>} />
 
                      <Column
                         alignFrozen="right"

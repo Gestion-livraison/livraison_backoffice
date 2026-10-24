@@ -86,16 +86,16 @@ export default function Type_proprietaireMoral() {
       }
    }
 
-   const deleteItems = async (ID_TYPE_PROPRIO_MORALE) => {
+   const deleteItems = async (ID_PRODUITS) => {
       try {
          setGloabalLoading(true)
          const form = new FormData()
-         form.append("ids", JSON.stringify(ID_TYPE_PROPRIO_MORALE))
-         const res = await fetchApi("/admin/type_proprio_moral/delete/", {
+         form.append("ids", JSON.stringify(ID_PRODUITS))
+         const res = await fetchApi("/admin/produit/delete/", {
             method: "POST",
             body: form,
          })
-         navigate("/typeproprietairemoral")
+         navigate("/produit")
          dispacth(
             setToastAction({
                severity: "success",
@@ -124,14 +124,14 @@ export default function Type_proprietaireMoral() {
       }
    }
 
-   const handleDeletePress = (e, ID_TYPE_PROPRIO_MORALE) => {
+   const handleDeletePress = (e, ID_PRODUITS) => {
       e.preventDefault()
       e.stopPropagation()
       confirmDialog({
          headerStyle: {
             // backgroundImage: `url("/images/wasilibackground-04.jpg")`,
             // backgroundSize: "cover",
-            backgroundColor: "#840410",
+            backgroundColor: "#0b7580",
          },
          headerClassName: "text-white",
          header: `${intl.formatMessage({ id: "liste.supprimer" })}?`,
@@ -159,7 +159,7 @@ export default function Type_proprietaireMoral() {
          acceptLabel: `${intl.formatMessage({ id: "utilisateurs.oui" })}`,
          rejectLabel: `${intl.formatMessage({ id: "utilisateurs.non" })}`,
          accept: () => {
-            deleteItems(ID_TYPE_PROPRIO_MORALE)
+            deleteItems(ID_PRODUITS)
          },
       })
    }
@@ -439,7 +439,7 @@ export default function Type_proprietaireMoral() {
                                        <a
                                           href="#"
                                           className="p-menuitem-link text-danger"
-                                          onClick={(e) => handleDeletePress(e, [inViewMenuItem.ID_TYPE_PROPRIO_MORALE])}
+                                          onClick={(e) => handleDeletePress(e, [inViewMenuItem.ID_PRODUITS])}
                                        >
                                           <svg
                                              xmlns="http://www.w3.org/2000/svg"
