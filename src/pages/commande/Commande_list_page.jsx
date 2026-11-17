@@ -14,6 +14,7 @@ import { useIntl } from "react-intl"
 import { userSelector } from "../../store/selectors/userSelector"
 import { Image } from "primereact/image"
 import CommandeComponent from "./components/CommandeComponent"
+import AffectationCommande from "./components/AffectationCommande"
 
 export default function Commande_list_page() {
    const [selectedCity, setSelectedCity] = useState(null)
@@ -224,6 +225,15 @@ export default function Commande_list_page() {
       setVisible(true)
       setDatadone(id)
    }
+
+const [employeemodal,setEmployeemodal] = useState(false)
+const [employedatas,setEmployeedatas] = useState()
+console.log("employederrer", employedatas)
+const showModal3 = (id) => {
+   setEmployeemodal(true)
+   setEmployeedatas(id)
+}
+
    return (
       <>
          {globalLoading && <Loading />}
@@ -425,7 +435,14 @@ export default function Commande_list_page() {
                         header="Statut"
                         sortable
                         body={(item) => {
-                           return <span>{item?.STATUT}</span>
+                           if(item?.ID_STATUT == 1){
+
+                           return <span>en attente</span>
+                           }else if(item?.ID_STATUT == 2){
+                            return <span>en cours</span>
+                           }else if(item?.ID_STATUT == 3){
+                            return <span>livré</span>
+                           }
                         }}
                      />
 
@@ -495,6 +512,35 @@ export default function Commande_list_page() {
                                     )
                                  },
                               },
+                              {
+                                 template: (deleteItem, options) => {
+                                    return (
+                                       <a
+                                          href="#"
+                                          className="p-menuitem-link text-danger"
+                                          onClick={() => {
+                                             showModal3(inViewMenuItem)
+                                          }}
+                                       >
+                                          <svg
+                                             xmlns="http://www.w3.org/2000/svg"
+                                             width="16"
+                                             height="16"
+                                             fill="currentColor"
+                                             className="bi bi-trash"
+                                             viewBox="0 0 16 16"
+                                             style={{ marginRight: "0.5rem" }}
+                                          >
+                                             <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5Zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5Zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6Z" />
+                                             <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1ZM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118ZM2.5 3h11V2h-11v1Z" />
+                                          </svg>
+                                          <span className="p-menuitem-text text-danger">
+                                             affecter un livreur
+                                          </span>
+                                       </a>
+                                    )
+                                 },
+                              }
                            ]
                            return (
                               <>
@@ -542,7 +588,7 @@ export default function Commande_list_page() {
          </div>
          <Outlet />
 
-         <CommandeComponent datadone={datadone} visible={visible} setVisible={setVisible} fetchmarque={fetchmarque} />
+         <AffectationCommande employedatas={employedatas} employeemodal={employeemodal} setEmployeemodal={setEmployeemodal} />
       </>
    )
 }
