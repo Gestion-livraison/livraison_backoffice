@@ -162,9 +162,9 @@ export default function ShiftHeureComponent({ visible, setVisible, fetchmodele, 
          resizable={false}
          headerClassName="text-white"
          headerStyle={{
-            background:"#0b7580"
-            position: "top",
-         }}
+            background:"#0b7580",
+            position: "top"
+         }} 
          maximizable
       >
          <form onSubmit={handleSubmit}>
