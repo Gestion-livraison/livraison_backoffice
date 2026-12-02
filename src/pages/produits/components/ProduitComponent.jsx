@@ -134,7 +134,7 @@ export default function ProduitComponent({ visible, setVisible, fetchmarque, dat
             }
 
             if (datadone) {
-               await fetchApi(`/admin/produit/update/${datadone.ID_PRODUIT}`, {
+               await fetchApi(`/admin/produit/update/${datadone.ID_PRODUITS}`, {
                   method: "PUT",
                   body: form,
                })
