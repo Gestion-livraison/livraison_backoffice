@@ -7,8 +7,8 @@ import { setToastAction } from '../store/actions/appActions';
 import { unsetUserAction } from '../store/actions/userActions';
 import removeUserDataAndCaches from '../utils/removeUserDataAndCaches';
 
-export const API_URL = false
-          ? "https://apps.livraison.bi:9033"
+export const API_URL = true
+          ? "https://quantum-saddlebrown-cattle-74.hostingersite.com"
           : "http://192.168.216.1:8000";
 const initialOptions = {
     method: 'GET',

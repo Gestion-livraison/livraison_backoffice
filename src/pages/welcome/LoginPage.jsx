@@ -69,38 +69,7 @@ const LockIcon = () => (
    </svg>
 )
 
-function LivePanel() {
-   const [tick, setTick] = useState(0)
-   useEffect(() => {
-      const t = setInterval(() => setTick(n => n + 1), 2800)
-      return () => clearInterval(t)
-   }, [])
 
-   const n = ORDERS.length
-   // 4 lignes : Reçue (haut) → En cuisine → En livraison → Livrée (sort en fondu)
-   const rows = [0, 1, 2, 3].map(i => ({ order: ORDERS[(((tick - i) % n) + n) % n], pos: i, tickId: tick - i }))
-
-   return (
-      <aside className="lg__live" aria-hidden="true">
-         <header className="lg__live-head">
-            <span className="lg__live-title"><i className="lg__pulse" />Commandes en direct</span>
-            <span className="lg__live-count" key={tick}>{128 + tick} aujourd'hui</span>
-         </header>
-         <div className="lg__live-list">
-            {rows.map(({ order, pos, tickId }) => (
-               <div key={tickId} className={`lg__row lg__row--${STATUS[pos].key}`} style={{ '--pos': pos }}>
-                  <div className="lg__row-main">
-                     <span className="lg__row-id">#{order.id}</span>
-                     <span className="lg__row-dish">{order.dish}</span>
-                     <span className="lg__row-zone">{order.zone}</span>
-                  </div>
-                  <span className="lg__pill">{STATUS[pos].label}</span>
-               </div>
-            ))}
-         </div>
-      </aside>
-   )
-}
 
 export default function LoginPage() {
    const [data, handleChange] = useForm({
@@ -204,8 +173,6 @@ export default function LoginPage() {
          <main className="lg" ref={rootRef}>
             <div className="lg__bg" style={{ backgroundImage: `url(${PHOTO})` }} />
             <div className="lg__shade" />
-
-            <LivePanel />
 
             <section className="lg__hero">
                <h2>
