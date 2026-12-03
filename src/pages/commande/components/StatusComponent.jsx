@@ -9,10 +9,10 @@ import { setToastAction } from "../../../store/actions/appActions"
 
 const statusOptions = [
     { label: "En attente", value: "1" },
-    { label: "En cours", value: "2" },
+    { label: "Confirmée", value: "2" },
     { label: "En préparation", value: "3" },
-    { label: "Livrée", value: "4" },
-    { label: "Annulée", value: "5" },
+    { label: "En livraison", value: "4" },
+    { label: "Livrée", value: "5" },
 ]
 
 export default function StatusComponent({
