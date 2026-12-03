@@ -80,7 +80,7 @@ export default function Model_vehicule_list_page() {
          setGloabalLoading(true)
          const form = new FormData()
          form.append("ids", JSON.stringify(ID_MODELE))
-         const res = await fetchApi("/admin/modele/delete/", {
+         const res = await fetchApi("/admin/model/delete/", {
             method: "POST",
             body: form,
          })
@@ -155,7 +155,7 @@ export default function Model_vehicule_list_page() {
    const fetchmodele = useCallback(async () => {
       try {
          setLoading(true)
-         const baseurl = `/admin/modele/?`
+         const baseurl = `/admin/model/?`
          var url = baseurl
          for (let key in lazyState) {
             const value = lazyState[key]
@@ -167,6 +167,7 @@ export default function Model_vehicule_list_page() {
                }
             }
          }
+         
          const res = await fetchApi(url)
          setUtilisateur(res.result.data)
          setTotalRecords(res.result.totalRecords)

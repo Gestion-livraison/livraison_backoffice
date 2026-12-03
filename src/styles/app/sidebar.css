@@ -52,6 +52,7 @@ aside.minimized {
    object-fit: contain;
    transition: max-width 300ms var(--sb-ease), max-height 300ms var(--sb-ease);
 }
+
 /* Mode réduit : le logo reste visible, en plus petit */
 aside.minimized .sidebar-logo-link {
    margin: 12px 10px 6px;
