@@ -37,6 +37,7 @@ import client_routes from "./clients/clients_routes";
 import stock_routes from "./stock/stock_routes";
 import StockChart from "../pages/dashbord/DashbordPrincipal";
 import Commande_routes from "./commande/commande_routes";
+import employe_routes from "./employe/employe_routes";
 
 
 export default function RoutesProvider() {
@@ -72,6 +73,7 @@ export default function RoutesProvider() {
             {client_routes}
             {stock_routes}
             {Commande_routes}
+            {employe_routes}
             <Route Component={NotFound} path="*" />
          </Routes>
       </Suspense>
