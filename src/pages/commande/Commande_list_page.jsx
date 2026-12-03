@@ -13,7 +13,7 @@ import Loading from "../../components/app/Loading"
 import { useIntl } from "react-intl"
 import { userSelector } from "../../store/selectors/userSelector"
 import { Image } from "primereact/image"
-import CommandeComponent from "./components/CommandeComponent"
+import StatusComponent from "./components/StatusComponent"
 import AffectationCommande from "./components/AffectationCommande"
 
 export default function Commande_list_page() {
@@ -228,7 +228,12 @@ export default function Commande_list_page() {
 
 const [employeemodal,setEmployeemodal] = useState(false)
 const [employedatas,setEmployeedatas] = useState()
-console.log("employederrer", employedatas)
+const [statusmodal,setStatusmodal] = useState(false)
+const [statusdatas,setStatusdatas] = useState()
+const showStatusModal = (id) => {
+   setStatusmodal(true)
+   setStatusdatas(id)
+}
 const showModal3 = (id) => {
    setEmployeemodal(true)
    setEmployeedatas(id)
@@ -365,7 +370,7 @@ const showModal3 = (id) => {
                               <>
                                  <div className="d-flex round-indicator">
                                     <Image
-                                       src={item?.produit.LOGO_PATH || ""}
+                                       src={item?.produit?.LOGO_PATH || ""}
                                        alt="Image"
                                        className="rounded-5"
                                        imageClassName="rounded-5 object-fit-cover"
@@ -374,7 +379,7 @@ const showModal3 = (id) => {
                                        preview
                                     />
                                     <div className="ml-2">
-                                       <div className="font-bold">{`${item.produit.DESCRIPTION}`}</div>
+                                       <div className="font-bold">{`${item?.produit?.DESCRIPTION}`}</div>
                                     </div>
                                  </div>
                                  <style>{css}</style>
@@ -453,14 +458,15 @@ const showModal3 = (id) => {
                         frozen
                         body={(item) => {
                            const items = [
+                              
                               {
                                  template: (deleteItem, options) => {
                                     return (
-                                       <Link
-                                          // to={`/utilisateur/edit/${inViewMenuItem?.ID_TYPE_PROPRIO_MORALE}`}
-                                          className="p-menuitem-link"
+                                       <a
+                                          href="#"
+                                          className="p-menuitem-link text-dark"
                                           onClick={() => {
-                                             showModal2(inViewMenuItem)
+                                             showModal3(inViewMenuItem)
                                           }}
                                        >
                                           <svg
@@ -468,45 +474,17 @@ const showModal3 = (id) => {
                                              width="16"
                                              height="16"
                                              fill="currentColor"
-                                             className="bi bi-pencil-square"
+                                             className="bi bi-person-plus"
                                              viewBox="0 0 16 16"
                                              style={{ marginRight: "0.5rem" }}
                                           >
-                                             <path d="M15.502 1.94a.5.5 0 0 1 0 .706L14.459 3.69l-2-2L13.502.646a.5.5 0 0 1 .707 0l1.293 1.293zm-1.75 2.456-2-2L4.939 9.21a.5.5 0 0 0-.121.196l-.805 2.414a.25.25 0 0 0 .316.316l2.414-.805a.5.5 0 0 0 .196-.12l6.813-6.814z" />
+                                             <path d="M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0zm4 8c0 1-1 1-1 1H1s-1 0-1-1 1-4 6-4 6 3 6 4zm-1-.004c-.001-.246-.154-.986-.832-1.664C9.516 10.68 8.289 10 6 10c-2.29 0-3.516.68-4.168 1.332-.678.678-.83 1.418-.832 1.664h10z" />
                                              <path
                                                 fillRule="evenodd"
-                                                d="M1 13.5A1.5 1.5 0 0 0 2.5 15h11a1.5 1.5 0 0 0 1.5-1.5v-6a.5.5 0 0 0-1 0v6a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5H9a.5.5 0 0 0 0-1H2.5A1.5 1.5 0 0 0 1 2.5v11z"
                                              />
                                           </svg>
-                                          <span className="p-menuitem-text">
-                                             {intl.formatMessage({ id: "liste.modifier" })}
-                                          </span>
-                                       </Link>
-                                    )
-                                 },
-                              },
-                              {
-                                 template: (deleteItem, options) => {
-                                    return (
-                                       <a
-                                          href="#"
-                                          className="p-menuitem-link text-danger"
-                                          onClick={(e) => handleDeletePress(e, [inViewMenuItem.ID_COMMANDE])}
-                                       >
-                                          <svg
-                                             xmlns="http://www.w3.org/2000/svg"
-                                             width="16"
-                                             height="16"
-                                             fill="currentColor"
-                                             className="bi bi-trash"
-                                             viewBox="0 0 16 16"
-                                             style={{ marginRight: "0.5rem" }}
-                                          >
-                                             <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5Zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5Zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6Z" />
-                                             <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1ZM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118ZM2.5 3h11V2h-11v1Z" />
-                                          </svg>
-                                          <span className="p-menuitem-text text-danger">
-                                             {intl.formatMessage({ id: "liste.supprimer" })}
+                                          <span className="p-menuitem-text text-dark">
+                                             affecter un livreur
                                           </span>
                                        </a>
                                     )
@@ -517,25 +495,14 @@ const showModal3 = (id) => {
                                     return (
                                        <a
                                           href="#"
-                                          className="p-menuitem-link text-danger"
+                                          className="p-menuitem-link text-dark"
                                           onClick={() => {
-                                             showModal3(inViewMenuItem)
+                                             showStatusModal(inViewMenuItem)
                                           }}
                                        >
-                                          <svg
-                                             xmlns="http://www.w3.org/2000/svg"
-                                             width="16"
-                                             height="16"
-                                             fill="currentColor"
-                                             className="bi bi-trash"
-                                             viewBox="0 0 16 16"
-                                             style={{ marginRight: "0.5rem" }}
-                                          >
-                                             <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5Zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5Zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6Z" />
-                                             <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1ZM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118ZM2.5 3h11V2h-11v1Z" />
-                                          </svg>
-                                          <span className="p-menuitem-text text-danger">
-                                             affecter un livreur
+                                          <i className="pi pi-pencil" style={{ marginRight: "0.5rem" }}></i>
+                                          <span className="p-menuitem-text text-dark">
+                                             Changer le statut
                                           </span>
                                        </a>
                                     )
@@ -587,7 +554,7 @@ const showModal3 = (id) => {
             </div>
          </div>
          <Outlet />
-
+         <StatusComponent statusdatas={statusdatas} statusmodal={statusmodal} setStatusModal={setStatusmodal} onAffectationSuccess={fetchmarque} />
          <AffectationCommande employedatas={employedatas} employeemodal={employeemodal} setEmployeemodal={setEmployeemodal} />
       </>
    )
