@@ -10,7 +10,7 @@ import wait from "../../../helpers/wait"
 import { setToastAction } from "../../../store/actions/appActions"
 import { Dropdown } from "primereact/dropdown"
 import PropTypes from "prop-types"
-import { Panel } from "primereact/panel"
+import { TabView, TabPanel } from "primereact/tabview"
 import { FileUpload } from "primereact/fileupload"
 import { Calendar } from "primereact/calendar"
 import { useIntl } from "react-intl"
@@ -22,7 +22,6 @@ const initialForm = {
    ID_MARQUE: "",
    NUMERO_PLAQUE: "",
    ID_MODELE: "",
-   PROPRIETAIRE_ID: "",
    DATE_DEBUT_ASSURANCE: "",
    DATE_FIN_ASSURANCE: "",
    DATE_DEBUT_CONTROTECHNIK: "",
@@ -45,122 +44,119 @@ const initialForm = {
    CODE: "",
 }
 
-export default function VehiculeModal({ visible, setVisible, fetchVehicule,datadone }) {
-  
+// Champs de l'onglet "Informations"
+const INFO_FIELDS = [
+   "ID_MARQUE",
+   "ID_MODELE",
+   "ANNEE_FABRICATION",
+   "NUMERO_CHASSIS",
+   "NUMERO_PLAQUE",
+   "KILOMETRAGE",
+   "DATE_DEBUT_ASSURANCE",
+   "DATE_FIN_ASSURANCE",
+   "DATE_DEBUT_CONTROTECHNIK",
+   "DATE_FIN_CONTROTECHNIK",
+   "ID_ASSUREUR",
+   "CODE",
+]
+
+// Champs de l'onglet "Documents & photos"
+const DOC_FIELDS = [
+   "PHOTO",
+   "FILE_ASSURANCE",
+   "FILE_CONTRO_TECHNIQUE",
+   "IMAGE_AVANT",
+   "IMAGE_ARRIERE",
+   "IMAGE_LATERALE_GAUCHE",
+   "IMAGE_LATERALE_DROITE",
+   "IMAGE_TABLEAU_DE_BORD",
+   "IMAGE_SIEGE_AVANT",
+   "IMAGE_SIEGE_ARRIERE",
+]
+
+// Liste des uploads pour éviter de répéter le même bloc 10 fois
+const UPLOAD_FIELDS = [
+   { name: "PHOTO", label: "Photo véhicule", required: true },
+   { name: "FILE_ASSURANCE", label: "Assurance", required: true },
+   { name: "FILE_CONTRO_TECHNIQUE", label: "Contrôle technique", required: true },
+   { name: "IMAGE_AVANT", label: "Avant", required: true },
+   { name: "IMAGE_ARRIERE", label: "Arrière", required: true },
+   { name: "IMAGE_LATERALE_GAUCHE", label: "Arrière latérale gauche", required: true },
+   { name: "IMAGE_LATERALE_DROITE", label: "Arrière latérale droite", required: true },
+   { name: "IMAGE_TABLEAU_DE_BORD", label: "Tableau de bord", required: true },
+   { name: "IMAGE_SIEGE_AVANT", label: "Siège avant", required: true },
+   { name: "IMAGE_SIEGE_ARRIERE", label: "Siège arrière", required: true },
+]
+
+const requiredRule = { required: true }
+const validationRules = [
+   "ID_MARQUE",
+   "NUMERO_PLAQUE",
+   "ID_MODELE",
+   "DATE_DEBUT_ASSURANCE",
+   "DATE_FIN_ASSURANCE",
+   "DATE_DEBUT_CONTROTECHNIK",
+   "DATE_FIN_CONTROTECHNIK",
+   "ANNEE_FABRICATION",
+   "NUMERO_CHASSIS",
+   "KILOMETRAGE",
+   "ID_ASSUREUR",
+   ...DOC_FIELDS,
+].reduce((acc, field) => ({ ...acc, [field]: requiredRule }), {})
+
+export default function VehiculeModal({ visible, setVisible, fetchVehicule, datadone }) {
    const intl = useIntl()
    const dispacth = useDispatch()
    const [data, handleChange, setData, setValue] = useForm(initialForm)
    const [isSubmitting, setIsSubmitting] = useState(false)
    const [color, setColor] = useState(null)
-   VehiculeModal.propTypes = {
-      visible: PropTypes.bool.isRequired,
-      setVisible: PropTypes.func.isRequired,
-      fetchVehicule: PropTypes.func.isRequired,
-   }
+   const [activeIndex, setActiveIndex] = useState(0)
+
    const { hasError, getError, setErrors, getErrors, checkFieldData, isValidate, setError } = useFormErrorsHandle(
       data,
-      {
-         ID_MARQUE: {
-            required: true,
-         },
-         NUMERO_PLAQUE: {
-            required: true,
-         },
-         ID_MODELE: {
-            required: true,
-         },
-         PROPRIETAIRE_ID: {
-            required: true,
-         },
-         DATE_DEBUT_ASSURANCE: {
-            required: true,
-         },
-         DATE_FIN_ASSURANCE: {
-            required: true,
-         },
-         DATE_DEBUT_CONTROTECHNIK: {
-            required: true,
-         },
-         DATE_FIN_CONTROTECHNIK: {
-            required: true,
-         },
-         ANNEE_FABRICATION: {
-            required: true,
-         },
-         NUMERO_CHASSIS: {
-            required: true,
-         },
-         KILOMETRAGE: {
-            required: true,
-         },
-         ID_ASSUREUR: {
-            required: true,
-         },
-         FILE_CONTRO_TECHNIQUE: {
-            required: true,
-         },
-         IMAGE_AVANT: {
-            required: true,
-         },
-         IMAGE_ARRIERE: {
-            required: true,
-         },
-         IMAGE_LATERALE_GAUCHE: {
-            required: true,
-         },
-         IMAGE_LATERALE_DROITE: {
-            required: true,
-         },
-         PHOTO: {
-            required: true,
-         },
-         IMAGE_TABLEAU_DE_BORD: {
-            required: true,
-         },
-         IMAGE_SIEGE_AVANT: {
-            required: true,
-         },
-         IMAGE_SIEGE_ARRIERE: {
-            required: true,
-         },
-         FILE_ASSURANCE: {
-            required: true,
-         },
-      },
-      {
-         // MODELE: {
-         //   required: "champ obligatoire",
-         // },
-         // PROPRIETAIRE_ID: {
-         //   required: "champ obligatoire",
-         // },
-         // NUMERO_PLAQUE: {
-         //   required: "champ obligatoire",
-         // },
-         // PLACES: {
-         //   required: "champ obligatoire",
-         // },
-      },
+      validationRules,
+      {},
    )
+
    const [Loading, setLoading] = useState(false)
    const [marque, setMarque] = useState()
    const [modele, setModel] = useState()
-   const [propreetaire, setproprietaire] = useState()
    const [assureur, setAssureur] = useState()
+
+   const tabHasError = (fields) => fields.some((f) => hasError(f))
+
+   // Ouvre l'onglet qui contient la première erreur
+   const goToTabWithError = (errs) => {
+      const keys = Object.keys(errs || {})
+      if (keys.some((k) => INFO_FIELDS.includes(k))) setActiveIndex(0)
+      else if (keys.some((k) => DOC_FIELDS.includes(k))) setActiveIndex(1)
+   }
+
+   const scrollToFirstError = () => {
+      const header = document.querySelector("header")
+      const nav = document.querySelector("nav")
+      const firstErrorElement = document.querySelector(".p-invalid")
+      if (firstErrorElement) {
+         let headerHeight = 0
+         if (header) headerHeight += header.offsetHeight
+         if (nav) headerHeight += nav.offsetHeight
+         const scrollPosition = firstErrorElement.getBoundingClientRect().top + window.scrollY - headerHeight
+         window.scrollTo({
+            top: scrollPosition,
+            behavior: "smooth",
+         })
+      }
+   }
 
    const fetchmarque = useCallback(async () => {
       try {
          setLoading(true)
-         const baseurl = `/admin/marque/?`
-         let url = baseurl
-         const res = await fetchApi(url)
+         const res = await fetchApi(`/admin/marque/?`)
          setMarque(
-            res.result.data.map((st) => {
-               return {
-                  name: st.DESC_MARQUE,
-                  code: st.ID_MARQUE,
-               }
-            }),
+            res.result.data.map((st) => ({
+               name: st.DESC_MARQUE,
+               code: st.ID_MARQUE,
+            })),
          )
       } catch (error) {
          console.log(error)
@@ -168,24 +164,20 @@ export default function VehiculeModal({ visible, setVisible, fetchVehicule,datad
          setLoading(false)
       }
    }, [])
+
    useEffect(() => {
       fetchmarque()
    }, [fetchmarque])
 
    const fetchmodel = useCallback(async (id) => {
       try {
-         console.log(id?.code, "leeee")
          setLoading(true)
-         const baseurl = `/admin/model/allmodel/${id.code}`
-         let url = baseurl
-         const res = await fetchApi(url)
+         const res = await fetchApi(`/admin/model/allmodel/${id.code}`)
          setModel(
-            res.result.data.map((st) => {
-               return {
-                  name: st.DESC_MODELE,
-                  code: st.ID_MODELE,
-               }
-            }),
+            res.result.data.map((st) => ({
+               name: st.DESC_MODELE,
+               code: st.ID_MODELE,
+            })),
          )
       } catch (error) {
          console.log(error)
@@ -193,44 +185,16 @@ export default function VehiculeModal({ visible, setVisible, fetchVehicule,datad
          setLoading(false)
       }
    }, [])
-   const fetchproprietaire = useCallback(async () => {
-      try {
-         setLoading(true)
-         const baseurl = `/admin/proprietaire/`
-         let url = baseurl
-         const res = await fetchApi(url)
-         setproprietaire(
-            res.result.data.map((st) => {
-               return {
-                  name: st.NOM_PROPRIETAIRE + " " + st.PRENOM_PROPRIETAIRE,
-                  code: st.PROPRIETAIRE_ID,
-               }
-            }),
-         )
-      } catch (error) {
-         console.log(error)
-      } finally {
-         setLoading(false)
-      }
-   }, [])
-
-   useEffect(() => {
-      fetchproprietaire()
-   }, [fetchproprietaire])
 
    const fetchassureur = useCallback(async () => {
       try {
          setLoading(true)
-         const baseurl = `/admin/assureur/`
-         let url = baseurl
-         const res = await fetchApi(url)
+         const res = await fetchApi(`/admin/assureur/`)
          setAssureur(
-            res.result.data.map((st) => {
-               return {
-                  name: st.ASSURANCE,
-                  code: st.ID_ASSUREUR,
-               }
-            }),
+            res.result.data.map((st) => ({
+               name: st.ASSURANCE,
+               code: st.ID_ASSUREUR,
+            })),
          )
       } catch (error) {
          console.log(error)
@@ -244,114 +208,56 @@ export default function VehiculeModal({ visible, setVisible, fetchVehicule,datad
    }, [fetchassureur])
 
    useEffect(() => {
-      if (data.PHOTO) {
-         checkFieldData({ target: { name: "PHOTO" } })
-      }
-      if (data.IMAGE_AVANT) {
-         checkFieldData({ target: { name: "IMAGE_AVANT" } })
-      }
-      if (data.IMAGE_ARRIERE) {
-         checkFieldData({ target: { name: "IMAGE_ARRIERE" } })
-      }
-      if (data.IMAGE_LATERALE_GAUCHE) {
-         checkFieldData({ target: { name: "IMAGE_LATERALE_GAUCHE" } })
-      }
-      if (data.IMAGE_LATERALE_DROITE) {
-         checkFieldData({ target: { name: "IMAGE_LATERALE_DROITE" } })
-      }
-      if (data.IMAGE_TABLEAU_DE_BORD) {
-         checkFieldData({ target: { name: "IMAGE_TABLEAU_DE_BORD" } })
-      }
-      if (data.IMAGE_SIEGE_AVANT) {
-         checkFieldData({ target: { name: "IMAGE_SIEGE_AVANT" } })
-      }
-      if (data.IMAGE_SIEGE_ARRIERE) {
-         checkFieldData({ target: { name: "IMAGE_SIEGE_ARRIERE" } })
-      }
-      if (data.FILE_ASSURANCE) {
-         checkFieldData({ target: { name: "FILE_ASSURANCE" } })
-      }
-      if (data.FILE_CONTRO_TECHNIQUE) {
-         checkFieldData({ target: { name: "FILE_CONTRO_TECHNIQUE" } })
-      }
+      DOC_FIELDS.forEach((field) => {
+         if (data[field]) {
+            checkFieldData({ target: { name: field } })
+         }
+      })
+      // eslint-disable-next-line react-hooks/exhaustive-deps
    }, [
       data.PHOTO,
       data.IMAGE_AVANT,
       data.IMAGE_ARRIERE,
       data.IMAGE_LATERALE_GAUCHE,
+      data.IMAGE_LATERALE_DROITE,
       data.IMAGE_TABLEAU_DE_BORD,
       data.IMAGE_SIEGE_AVANT,
       data.IMAGE_SIEGE_ARRIERE,
       data.FILE_ASSURANCE,
       data.FILE_CONTRO_TECHNIQUE,
-      data.IMAGE_LATERALE_DROITE,
       checkFieldData,
    ])
-     useEffect(() => {
-         if (datadone) {
-            setData({
-               ...data,
-               ANNEE_FABRICATION: datadone?.ANNEE_FABRICATION,
-               COULEUR: datadone?.COULEUR,
-               CODE: datadone?.CODE,
-               KILOMETRAGE: datadone?.KILOMETRAGE,
-               PERSONNE_REFERENCE: datadone?.PERSONNE_REFERENCE,
-               NUMERO_CHASSIS:datadone?.NUMERO_CHASSIS,
-               NUMERO_PLAQUE:datadone?.PLAQUE,
-               COUNTRY_ID: {
-                  code: datadone?.pays?.COUNTRY_ID,
-                  name: datadone?.pays?.CommonName,
-                  code_pays: datadone?.pays?.ITU_T_Telephone_Code,
-               },
-               ADRESSE: datadone?.ADRESSE,
-               CNI_OU_NIF: datadone?.CNI_OU_NIF,
-               RC: datadone?.RC,
-               PROPRIETAIRE_ID: {
-                  code: datadone.proprietaire?.PROPRIETAIRE_ID,
-                  name: datadone?.proprietaire?.NOM_PROPRIETAIRE +' ' + datadone?.proprietaire?.PRENOM_PROPRIETAIRE,
-               },
-               ID_MARQUE: {
-                  code: datadone?.marques?.ID_MARQUE,
-                  name: datadone?.marques?.DESC_MARQUE,
-               },
-               ID_MODELE: {
-                  code: datadone?.modele?.ID_MODELE,
-                  name: datadone?.modele?.DESC_MODELE,
-               },
-               ZONE_ID: {
-                  code: datadone?.zoneeproprio?.ZONE_ID,
-                  name: datadone?.zoneeproprio?.ZONE_NAME,
-               },
-               COLLINE_ID: {
-                  code: datadone?.collineproprio?.COLINE_ID,
-                  name: datadone?.collineproprio?.COLINE_NAME,
-               },
-            })
-            const loadHierarchicalData = async () => {
-               if (datadone?.modele?.ID_MODELE) {
-                  await fetchmodel({ code: datadone.modele.ID_MODELE })
-               }
-               if (datadone?.marques?.ID_MARQUE) {
-                  await fetchmarque({ code: datadone.marques.ID_MARQUE })
-               }
-               if (datadone?.proprietaire?.PROPRIETAIRE_ID) {
-                  await fecthcolline({ code: datadone.proprietaire.PROPRIETAIRE_ID})
-               }
-               if (datadone?.pays?.COUNTRY_ID) {
-                  await fecthpays({
-                     code: datadone?.pays?.COUNTRY_ID,
-                     name: datadone?.pays?.CommonName,
-                     code_pays: datadone?.pays?.ITU_T_Telephone_Code,
-                  })
-               }
+
+   useEffect(() => {
+      if (datadone) {
+         setData({
+            ...data,
+            ANNEE_FABRICATION: datadone?.ANNEE_FABRICATION,
+            COULEUR: datadone?.COULEUR,
+            CODE: datadone?.CODE,
+            KILOMETRAGE: datadone?.KILOMETRAGE,
+            NUMERO_CHASSIS: datadone?.NUMERO_CHASSIS,
+            NUMERO_PLAQUE: datadone?.PLAQUE,
+            ID_MARQUE: {
+               code: datadone?.marques?.ID_MARQUE,
+               name: datadone?.marques?.DESC_MARQUE,
+            },
+            ID_MODELE: {
+               code: datadone?.modele?.ID_MODELE,
+               name: datadone?.modele?.DESC_MODELE,
+            },
+         })
+         const loadHierarchicalData = async () => {
+            if (datadone?.marques?.ID_MARQUE) {
+               await fetchmodel({ code: datadone.marques.ID_MARQUE })
             }
-   
-            loadHierarchicalData()
-         } else {
-            setData(initialForm) // Réinitialisation si datadone est falsy
          }
-      }, [datadone]) // Assurez-vous d'inclure datadone dans les dépendances
-   
+         loadHierarchicalData()
+      } else {
+         setData(initialForm) // Réinitialisation si datadone est falsy
+      }
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+   }, [datadone])
 
    const handleSubmit = async (e) => {
       try {
@@ -365,7 +271,7 @@ export default function VehiculeModal({ visible, setVisible, fetchVehicule,datad
             form.append("CODE", data.CODE)
             form.append("ANNEE_FABRICATION", data.ANNEE_FABRICATION)
             form.append("NUMERO_CHASSIS", data.NUMERO_CHASSIS)
-            const couleurToAppend = color ? color : "00000" // Utilisation d'une couleur par défaut
+            const couleurToAppend = color ? color : "00000" // Couleur par défaut
             form.append("COULEUR", couleurToAppend)
             form.append("KILOMETRAGE", data.KILOMETRAGE)
             form.append("ID_ASSUREUR", data.ID_ASSUREUR.code)
@@ -374,11 +280,11 @@ export default function VehiculeModal({ visible, setVisible, fetchVehicule,datad
             form.append("DATE_DEBUT_CONTROTECHNIK", moment(data.DATE_DEBUT_CONTROTECHNIK).format("DD-MM-YYYY"))
             form.append("DATE_FIN_ASSURANCE", moment(data.DATE_FIN_ASSURANCE).format("DD-MM-YYYY"))
             form.append("DATE_FIN_CONTROTECHNIK", moment(data.DATE_FIN_CONTROTECHNIK).format("DD-MM-YYYY"))
-            form.append("PROPRIETAIRE_ID", data.PROPRIETAIRE_ID.code)
             form.append("IMAGE_SIEGE_ARRIERE", data.IMAGE_SIEGE_ARRIERE)
             form.append("IMAGE_SIEGE_AVANT", data.IMAGE_SIEGE_AVANT)
             form.append("IMAGE_TABLEAU_DE_BORD", data.IMAGE_TABLEAU_DE_BORD)
             form.append("IMAGE_LATERALE_GAUCHE", data.IMAGE_LATERALE_GAUCHE)
+            form.append("IMAGE_LATERALE_DROITE", data.IMAGE_LATERALE_DROITE)
             form.append("IMAGE_ARRIERE", data.IMAGE_ARRIERE)
             form.append("IMAGE_AVANT", data.IMAGE_AVANT)
             form.append("PHOTO", data.PHOTO)
@@ -400,24 +306,14 @@ export default function VehiculeModal({ visible, setVisible, fetchVehicule,datad
                }),
             )
             setVisible(false)
+            setActiveIndex(0)
             fetchVehicule()
          } else {
-            setErrors(getErrors())
-            console.log(getErrors())
+            const errs = getErrors()
+            setErrors(errs)
+            goToTabWithError(errs)
             await wait(500)
-            const header = document.querySelector("header")
-            const nav = document.querySelector("nav")
-            const firstErrorElement = document.querySelector(".p-invalid")
-            if (firstErrorElement) {
-               let headerHeight = 0
-               if (header) headerHeight += header.offsetHeight
-               if (nav) headerHeight += nav.offsetHeight
-               const scrollPosition = firstErrorElement.getBoundingClientRect().top + window.scrollY - headerHeight
-               window.scrollTo({
-                  top: scrollPosition,
-                  behavior: "smooth",
-               })
-            }
+            scrollToFirstError()
             dispacth(
                setToastAction({
                   severity: "error",
@@ -433,6 +329,7 @@ export default function VehiculeModal({ visible, setVisible, fetchVehicule,datad
          console.log(error)
          if (error.httpStatus == "UNPROCESSABLE_ENTITY") {
             setErrors(error.result)
+            goToTabWithError(error.result)
             dispacth(
                setToastAction({
                   severity: "error",
@@ -444,19 +341,7 @@ export default function VehiculeModal({ visible, setVisible, fetchVehicule,datad
                }),
             )
             await wait(500)
-            const header = document.querySelector("header")
-            const nav = document.querySelector("nav")
-            const firstErrorElement = document.querySelector(".p-invalid")
-            if (firstErrorElement) {
-               let headerHeight = 0
-               if (header) headerHeight += header.offsetHeight
-               if (nav) headerHeight += nav.offsetHeight
-               const scrollPosition = firstErrorElement.getBoundingClientRect().top + window.scrollY - headerHeight
-               window.scrollTo({
-                  top: scrollPosition,
-                  behavior: "smooth",
-               })
-            }
+            scrollToFirstError()
          } else {
             dispacth(
                setToastAction({
@@ -474,868 +359,356 @@ export default function VehiculeModal({ visible, setVisible, fetchVehicule,datad
       }
    }
 
+   // Champ texte réutilisable
+   const renderTextField = (name, label, placeholder) => (
+      <div className="form-group col-sm col-md-4">
+         <div className="row">
+            <div className="col-sm">
+               <label htmlFor={name} className="label mb-1">
+                  {label} <span className="text-danger">*</span>
+               </label>
+            </div>
+            <div className="col-sm col-md-12">
+               <InputText
+                  type="text"
+                  placeholder={placeholder}
+                  id={name}
+                  name={name}
+                  value={data[name]}
+                  onChange={handleChange}
+                  onBlur={checkFieldData}
+                  className={`w-100 is-invalid ${hasError(name) ? "p-invalid" : ""}`}
+               />
+               <div className="invalid-feedback" style={{ minHeight: 21, display: "block" }}>
+                  {hasError(name) ? getError(name) : ""}
+               </div>
+            </div>
+         </div>
+      </div>
+   )
+
+   // Calendrier réutilisable
+   const renderDateField = (name, label, placeholder) => (
+      <div className="form-group col-md-4">
+         <div>
+            <label htmlFor={name} className="label mb-1">
+               {label} <span className="text-danger">*</span>
+            </label>
+            <div className="col-sm">
+               <Calendar
+                  value={data[name]}
+                  name={name}
+                  onChange={(e) => {
+                     setValue(name, e.value)
+                     setError(name, {})
+                  }}
+                  placeholder={placeholder}
+                  inputClassName="w-100"
+                  onHide={() => {
+                     checkFieldData({ target: { name } })
+                  }}
+                  className={`d-block w-100 ${hasError(name) ? "p-invalid" : ""}`}
+               />
+               <div className="invalid-feedback" style={{ minHeight: 21, display: "block" }}>
+                  {hasError(name) ? getError(name) : ""}
+               </div>
+            </div>
+         </div>
+      </div>
+   )
+
+   // Section avec titre pour regrouper les champs
+   const renderSection = (icon, title, children, first = false) => (
+      <div className={first ? "" : "mt-3"}>
+         <div className="vm-section-title">
+            <i className={`pi ${icon}`} />
+            <span>{title}</span>
+         </div>
+         <div className="row">{children}</div>
+      </div>
+   )
+
+   // Upload réutilisable
+   const renderUploadField = ({ name, label, required }) => (
+      <div className="col-md-4 mb-3" key={name}>
+         <div className={`vm-upload-card ${hasError(name) ? "has-error" : ""}`}>
+            <div className="d-flex align-items-center justify-content-between mb-2">
+               <label htmlFor={name} className="label m-0">
+                  {label} {required && <span className="text-danger">*</span>}
+               </label>
+               {datadone ? (
+                  <Image
+                     src={datadone?.[name] || ""}
+                     alt={label}
+                     className="rounded-5"
+                     imageClassName="rounded-5 object-fit-cover"
+                     imageStyle={{ width: "40px", height: "40px" }}
+                     style={{ width: "40px", height: "40px" }}
+                     preview
+                  />
+               ) : null}
+            </div>
+            <FileUpload
+               name="image"
+               multiple
+               accept="image/*"
+               uploadOptions={{
+                  style: { display: "none" },
+               }}
+               maxFileSize={1000000}
+               className={`w-100 is-invalid ${hasError(name) ? "p-invalid" : ""}`}
+               onSelect={(e) => {
+                  setValue(name, e.files[0])
+               }}
+               onClear={() => {
+                  setError(name, [])
+                  setValue(name, null)
+               }}
+               onRemove={() => {
+                  setError(name, [])
+                  setValue(name, null)
+               }}
+               emptyTemplate={<p className="m-0 text-muted small">Glissez une image ici ou cliquez sur « Choose »</p>}
+            />
+            <div className="invalid-feedback" style={{ minHeight: 18, display: "block" }}>
+               {hasError(name) ? getError(name) : ""}
+            </div>
+         </div>
+      </div>
+   )
+
+   // Dropdown réutilisable
+   const renderDropdown = ({ name, label, options, placeholder, onChange }) => (
+      <div className="form-group col-md-4">
+         <div className="row">
+            <div className="col-md-12">
+               <label htmlFor={name} className="label mb-1">
+                  {label} <span className="text-danger">*</span>
+               </label>
+            </div>
+            <div className="col-sm col-md-12">
+               <Dropdown
+                  value={data[name]}
+                  options={options}
+                  onChange={(e) => {
+                     setValue(name, e.value)
+                     if (onChange) onChange(e.value)
+                  }}
+                  optionLabel="name"
+                  id={name}
+                  filter
+                  filterBy="name"
+                  placeholder={placeholder}
+                  emptyFilterMessage="aucun element"
+                  emptyMessage="aucun element"
+                  name={name}
+                  className={`w-100 ${hasError(name) ? "p-invalid" : ""}`}
+                  showClear
+               />
+               <div className="invalid-feedback" style={{ minHeight: 21, display: "block" }}>
+                  {hasError(name) ? getError(name) : ""}
+               </div>
+            </div>
+         </div>
+      </div>
+   )
+
+   // Pied de page du Dialog : toujours visible, sans scroll
+   const footer = (
+      <div className="d-flex justify-content-end align-items-center" style={{ gap: 8 }}>
+         <Button
+            label={intl.formatMessage({ id: "utilisateurs.reinitialiser" })}
+            type="button"
+            icon="pi pi-refresh"
+            outlined
+            size="small"
+            disabled={isSubmitting}
+            onClick={(e) => {
+               e.preventDefault()
+               setData(initialForm)
+               setErrors({})
+               setColor(null)
+               setActiveIndex(0)
+            }}
+         />
+         <Button
+            label={intl.formatMessage({ id: "utilisateurs.envoyer" })}
+            type="button"
+            icon="pi pi-check"
+            size="small"
+            loading={isSubmitting}
+            disabled={isSubmitting || Loading}
+            onClick={handleSubmit}
+            style={{ background: "#0b7580", borderColor: "#0b7580" }}
+         />
+      </div>
+   )
+
    return (
       <Dialog
-         header="Vehicule"
-         position="top"
+         header="Véhicule"
+         position="center"
          visible={visible}
-         style={{ width: "76vw" }}
+         className="vehicule-modal"
+         style={{ width: "76vw", maxHeight: "92vh" }}
+         breakpoints={{ "960px": "95vw" }}
          onHide={() => {
             if (!visible) return
             setVisible(false)
             setData(initialForm)
+            setActiveIndex(0)
          }}
+         footer={footer}
          draggable={false}
          resizable={false}
          headerClassName="text-white"
          headerStyle={{
-            background:"#0b7580"
+            background: "#0b7580",
          }}
          maximizable
       >
+         <style>{`
+            .vehicule-modal .p-dialog-content { padding: 0 1.5rem 1rem; }
+            .vehicule-modal .p-dialog-footer {
+               padding: .75rem 1.5rem;
+               border-top: 1px solid #e5e7eb;
+               background: #fff;
+            }
+            .vehicule-modal .p-tabview .p-tabview-panels { padding: 1.25rem 0 0; }
+            .vehicule-modal .p-tabview .p-tabview-nav { border-width: 0 0 1px 0; }
+            .vehicule-modal .p-tabview .p-tabview-nav li .p-tabview-nav-link {
+               padding: .85rem 1.25rem;
+               font-weight: 600;
+            }
+            .vehicule-modal .p-tabview .p-tabview-nav li.p-highlight .p-tabview-nav-link {
+               color: #0b7580;
+               border-color: #0b7580;
+            }
+            .vehicule-modal .p-tabview .p-tabview-nav li.p-tabview-header-error .p-tabview-nav-link { color: #dc3545; }
+            .vm-section-title {
+               display: flex;
+               align-items: center;
+               gap: .5rem;
+               margin-bottom: .9rem;
+               padding-bottom: .4rem;
+               border-bottom: 1px solid #e5e7eb;
+               font-weight: 600;
+               color: #0b7580;
+            }
+            .vm-upload-card {
+               height: 100%;
+               padding: .85rem;
+               border: 1px solid #e5e7eb;
+               border-radius: 10px;
+               background: #fafbfc;
+            }
+            .vm-upload-card.has-error { border-color: #dc3545; background: #fff7f7; }
+            .vm-upload-card .p-fileupload .p-fileupload-buttonbar { padding: .5rem; }
+            .vm-upload-card .p-fileupload .p-fileupload-content { padding: .75rem; }
+            .vm-color-field { display: flex; align-items: center; gap: .75rem; }
+            .vm-color-chip {
+               width: 34px; height: 34px; border-radius: 8px;
+               border: 1px solid #d1d5db;
+            }
+         `}</style>
+
          {Loading ? (
-            <div>chargement</div>
+            <div className="p-4 text-center">Chargement...</div>
          ) : (
-            <form className="form w-100 mt-5" onSubmit={handleSubmit}>
-               <Panel toggleable>
-                  <div className="row">
-                     <div className="form-group col-md-4">
-                        <div className="row">
-                           <div className="col-md-4">
-                              <label htmlFor="profile" className="label mb-1">
-                                 Marque <span className="text-danger">*</span>
-                              </label>
-                           </div>
-                           <div className="col-sm col-md-12">
-                              <Dropdown
-                                 value={data.ID_MARQUE}
-                                 options={marque}
-                                 onChange={(e) => {
-                                    setValue("ID_MARQUE", e.value)
-                                    fetchmodel(e.value)
-                                 }}
-                                 optionLabel="name"
-                                 id="ID_MARQUE"
-                                 filter
-                                 filterBy="name"
-                                 placeholder="marque.."
-                                 emptyFilterMessage="aucun element"
-                                 emptyMessage="aucun element"
-                                 name="ID_MARQUE"
-                                 // onHide={() => {
-                                 //   checkFieldData({ target: { name: "ID_TARGET_TYPE" } });
-                                 // }}
-                                 className={`w-100 ${hasError("ID_MARQUE") ? "p-invalid" : ""}`}
-                                 showClear
-                              />
-                              <div className="invalid-feedback" style={{ minHeight: 21, display: "block" }}>
-                                 {hasError("ID_MARQUE") ? getError("ID_MARQUE") : ""}
+            <form id="vehicule-form" className="form w-100" onSubmit={handleSubmit}>
+               {/* renderActiveOnly={false} : garde les FileUpload montés pour ne pas perdre les fichiers choisis */}
+               <TabView activeIndex={activeIndex} onTabChange={(e) => setActiveIndex(e.index)} renderActiveOnly={false}>
+                  <TabPanel
+                     header="Informations"
+                     leftIcon="pi pi-car mr-2"
+                     headerClassName={tabHasError(INFO_FIELDS) ? "p-tabview-header-error" : ""}
+                  >
+                     {renderSection(
+                        "pi-car",
+                        "Véhicule",
+                        <>
+                           {renderDropdown({
+                              name: "ID_MARQUE",
+                              label: "Marque",
+                              options: marque,
+                              placeholder: "Choisir une marque",
+                              onChange: (value) => fetchmodel(value),
+                           })}
+                           {renderDropdown({
+                              name: "ID_MODELE",
+                              label: "Modèle",
+                              options: modele,
+                              placeholder: "Choisir un modèle",
+                           })}
+                           {renderTextField("ANNEE_FABRICATION", "Année de fabrication", "Ex. 2018")}
+                           {renderTextField("NUMERO_CHASSIS", "Numéro de chassis", "Numéro de chassis")}
+                           {renderTextField("NUMERO_PLAQUE", "Numéro plaque", "Numéro de plaque")}
+                           {renderTextField("KILOMETRAGE", "Kilométrage", "Ex. 85000")}
+                           {renderTextField("CODE", "IMEI du véhicule", "IMEI du véhicule")}
+                           <div className="form-group col-md-4">
+                              <label className="label mb-1">Couleur</label>
+                              <div className="vm-color-field">
+                                 <ColorPicker
+                                    name="COULEUR"
+                                    value={color}
+                                    onChange={(e) => setColor(e.value)}
+                                 />
+                                 <div
+                                    className="vm-color-chip"
+                                    style={{ background: color ? `#${color}` : "#000" }}
+                                    title={color ? `#${color}` : "#000000 (par défaut)"}
+                                 />
+                                 <span className="text-muted small">{color ? `#${color}` : "Noir par défaut"}</span>
                               </div>
                            </div>
-                        </div>
-                     </div>
+                        </>,
+                        true,
+                     )}
 
-                     <div className="form-group col-md-4">
-                        <div className="row">
-                           <div className="col-md-4">
-                              <label htmlFor="profile" className="label mb-1">
-                                 Modèle <span className="text-danger">*</span>
-                              </label>
-                           </div>
-                           <div className="col-sm col-md-12">
-                              <Dropdown
-                                 value={data.ID_MODELE}
-                                 options={modele}
-                                 onChange={(e) => {
-                                    setValue("ID_MODELE", e.value)
-                                 }}
-                                 optionLabel="name"
-                                 id="ID_MODELE"
-                                 filter
-                                 filterBy="name"
-                                 placeholder="modele.."
-                                 emptyFilterMessage="aucun element"
-                                 emptyMessage="aucun element"
-                                 name="ID_MODELE"
-                                 className={`w-100 ${hasError("ID_MODELE") ? "p-invalid" : ""}`}
-                                 showClear
-                              />
-                              <div className="invalid-feedback" style={{ minHeight: 21, display: "block" }}>
-                                 {hasError("ID_MODELE") ? getError("ID_MODELE") : ""}
-                              </div>
-                           </div>
-                        </div>
-                     </div>
+                     {renderSection(
+                        "pi-shield",
+                        "Assurance",
+                        <>
+                           {renderDropdown({
+                              name: "ID_ASSUREUR",
+                              label: "Assureur",
+                              options: assureur,
+                              placeholder: "Choisir un assureur",
+                           })}
+                           {renderDateField("DATE_DEBUT_ASSURANCE", "Début assurance", "Date de début")}
+                           {renderDateField("DATE_FIN_ASSURANCE", "Fin assurance", "Date de fin")}
+                        </>,
+                     )}
 
-                     <div className="form-group col-sm col-md-4">
-                        <div className="row">
-                           <div className="col-sm">
-                              <label htmlFor="MODELE" className="label mb-1">
-                                 Année de fabrication <span className="text-danger">*</span>
-                              </label>
-                           </div>
+                     {renderSection(
+                        "pi-verified",
+                        "Contrôle technique",
+                        <>
+                           {renderDateField("DATE_DEBUT_CONTROTECHNIK", "Début contrôle technique", "Date de début")}
+                           {renderDateField("DATE_FIN_CONTROTECHNIK", "Fin contrôle technique", "Date de fin")}
+                        </>,
+                     )}
+                  </TabPanel>
 
-                           <div className="col-sm col-md-12">
-                              <InputText
-                                 autoFocus
-                                 type="text"
-                                 placeholder="modele.."
-                                 id="ANNEE_FABRICATION"
-                                 name="ANNEE_FABRICATION"
-                                 value={data.ANNEE_FABRICATION}
-                                 onChange={handleChange}
-                                 onBlur={checkFieldData}
-                                 className={`w-100 is-invalid ${hasError("ANNEE_FABRICATION") ? "p-invalid" : ""}`}
-                              />
-                              <div className="invalid-feedback" style={{ minHeight: 21, display: "block" }}>
-                                 {hasError("ANNEE_FABRICATION") ? getError("ANNEE_FABRICATION") : ""}
-                              </div>
-                           </div>
-                        </div>
-                        <div className="row"></div>
-                     </div>
-                     <div className="form-group col-sm col-md-4">
-                        <div className="row">
-                           <div className="col-sm">
-                              <label htmlFor="MODELE" className="label mb-1">
-                                 Numéro de chassis <span className="text-danger">*</span>
-                              </label>
-                           </div>
-
-                           <div className="col-sm col-md-12">
-                              <InputText
-                                 autoFocus
-                                 type="text"
-                                 placeholder="Numéro de chassis.."
-                                 id="NUMERO_CHASSIS"
-                                 name="NUMERO_CHASSIS"
-                                 value={data.NUMERO_CHASSIS}
-                                 onChange={handleChange}
-                                 onBlur={checkFieldData}
-                                 className={`w-100 is-invalid ${hasError("NUMERO_CHASSIS") ? "p-invalid" : ""}`}
-                              />
-                              <div className="invalid-feedback" style={{ minHeight: 21, display: "block" }}>
-                                 {hasError("NUMERO_CHASSIS") ? getError("NUMERO_CHASSIS") : ""}
-                              </div>
-                           </div>
-                        </div>
-                        <div className="row"></div>
-                     </div>
-                     <div className="form-group col-sm col-md-4">
-                        <div className="row">
-                           <div className="col-sm">
-                              <label htmlFor="NUMERO_PLAQUE" className="label mb-1">
-                                 Numéro plaque <span className="text-danger">*</span>
-                              </label>
-                           </div>
-
-                           <div className="col-sm col-md-12">
-                              <InputText
-                                 autoFocus
-                                 type="text"
-                                 placeholder="numero plaque.."
-                                 id="NUMERO_PLAQUE"
-                                 name="NUMERO_PLAQUE"
-                                 value={data.NUMERO_PLAQUE}
-                                 onChange={handleChange}
-                                 onBlur={checkFieldData}
-                                 className={`w-100 is-invalid ${hasError("NUMERO_PLAQUE") ? "p-invalid" : ""}`}
-                              />
-                              <div className="invalid-feedback" style={{ minHeight: 21, display: "block" }}>
-                                 {hasError("NUMERO_PLAQUE") ? getError("NUMERO_PLAQUE") : ""}
-                              </div>
-                           </div>
-                        </div>
-                        <div className="row"></div>
-                     </div>
-
-                     <div className="col-md-2 mt-5">
-                        <ColorPicker
-                           name="COULEUR"
-                           value={color}
-                           className="container"
-                           style={{ marginTop: "4%" }}
-                           onChange={(e) => setColor(e.value)}
-                           required
-                        />
-                     </div>
-                     <div className="form-group col-sm col-md-4">
-                        <div className="row">
-                           <div className="col-sm">
-                              <label htmlFor="KILOMETRAGE" className="label mb-1">
-                                 Kilometrage <span className="text-danger">*</span>
-                              </label>
-                           </div>
-
-                           <div className="col-sm col-md-12">
-                              <InputText
-                                 autoFocus
-                                 type="text"
-                                 placeholder="kilometrage.."
-                                 id="KILOMETRAGE"
-                                 name="KILOMETRAGE"
-                                 value={data.KILOMETRAGE}
-                                 onChange={handleChange}
-                                 onBlur={checkFieldData}
-                                 className={`w-100 is-invalid ${hasError("KILOMETRAGE") ? "p-invalid" : ""}`}
-                              />
-                              <div className="invalid-feedback" style={{ minHeight: 21, display: "block" }}>
-                                 {hasError("KILOMETRAGE") ? getError("KILOMETRAGE") : ""}
-                              </div>
-                           </div>
-                        </div>
-                        <div className="row"></div>
-                     </div>
-                     <div className="form-group col-md-4 ">
-                        <div className="">
-                           <div className="">
-                              <label htmlFor="DATE_DEBUT_ASSURANCE" className="label mb-1">
-                                 Début assurence <span className="text-danger">*</span>
-                              </label>
-                           </div>
-                           <div className="col-sm">
-                              <Calendar
-                                 value={data.DATE_DEBUT_ASSURANCE}
-                                 name="DATE_DEBUT_ASSURANCE"
-                                 onChange={(e) => {
-                                    setValue("DATE_DEBUT_ASSURANCE", e.value)
-                                    setError("DATE_DEBUT_ASSURANCE", {})
-                                 }}
-                                 placeholder="début assurence...."
-                                 inputClassName="w-100"
-                                 onHide={() => {
-                                    checkFieldData({ target: { name: "DATE_DEBUT_ASSURANCE" } })
-                                 }}
-                                 className={`d-block w-100 ${hasError("DATE_DEBUT_ASSURANCE") ? "p-invalid" : ""}`}
-                              />
-                              <div className="invalid-feedback" style={{ minHeight: 21, display: "block" }}>
-                                 {hasError("DATE_DEBUT_ASSURANCE") ? getError("DATE_DEBUT_ASSURANCE") : ""}
-                              </div>
-                           </div>
-                        </div>
-                     </div>
-                     <div className="form-group col-md-4">
-                        <div className="">
-                           <div className="">
-                              <label htmlFor="DATE_DEBUT_ASSURANCE" className="label mb-1">
-                                 Fin assurence <span className="text-danger">*</span>
-                              </label>
-                           </div>
-                           <div className="col-sm">
-                              <Calendar
-                                 value={data.DATE_FIN_ASSURANCE}
-                                 name="DATE_FIN_ASSURANCE"
-                                 onChange={(e) => {
-                                    setValue("DATE_FIN_ASSURANCE", e.value)
-                                    setError("DATE_FIN_ASSURANCE", {})
-                                 }}
-                                 placeholder="fin assurence...."
-                                 inputClassName="w-100"
-                                 onHide={() => {
-                                    checkFieldData({ target: { name: "DATE_FIN_ASSURANCE" } })
-                                 }}
-                                 className={`d-block w-100 ${hasError("DATE_FIN_ASSURANCE") ? "p-invalid" : ""}`}
-                              />
-                              <div className="invalid-feedback" style={{ minHeight: 21, display: "block" }}>
-                                 {hasError("DATE_FIN_ASSURANCE") ? getError("DATE_FIN_ASSURANCE") : ""}
-                              </div>
-                           </div>
-                        </div>
-                     </div>
-                     <div className="form-group col-md-4">
-                        <div className="">
-                           <div className="">
-                              <label htmlFor="DATE_DEBUT_CONTROTECHNIK" className="label mb-1">
-                                 Début Contrôle technique <span className="text-danger">*</span>
-                              </label>
-                           </div>
-                           <div className="col-sm">
-                              <Calendar
-                                 value={data.DATE_DEBUT_CONTROTECHNIK}
-                                 name="DATE_DEBUT_CONTROTECHNIK"
-                                 onChange={(e) => {
-                                    setValue("DATE_DEBUT_CONTROTECHNIK", e.value)
-                                    setError("DATE_DEBUT_CONTROTECHNIK", {})
-                                 }}
-                                 placeholder="début controle technique...."
-                                 inputClassName="w-100"
-                                 onHide={() => {
-                                    checkFieldData({ target: { name: "DATE_DEBUT_CONTROTECHNIK" } })
-                                 }}
-                                 className={`d-block w-100 ${hasError("DATE_DEBUT_CONTROTECHNIK") ? "p-invalid" : ""}`}
-                              />
-                              <div className="invalid-feedback" style={{ minHeight: 21, display: "block" }}>
-                                 {hasError("DATE_DEBUT_CONTROTECHNIK") ? getError("DATE_DEBUT_CONTROTECHNIK") : ""}
-                              </div>
-                           </div>
-                        </div>
-                     </div>
-
-                     <div className="form-group  col-md-4">
-                        <div className="">
-                           <div className="">
-                              <label htmlFor="DATE_FIN_CONTROTECHNIK" className="label mb-1">
-                                 Fin Contrôle technique <span className="text-danger">*</span>
-                              </label>
-                           </div>
-                           <div className="col-sm">
-                              <Calendar
-                                 value={data.DATE_FIN_CONTROTECHNIK}
-                                 name="DATE_FIN_CONTROTECHNIK"
-                                 onChange={(e) => {
-                                    setValue("DATE_FIN_CONTROTECHNIK", e.value)
-                                    setError("DATE_FIN_CONTROTECHNIK", {})
-                                 }}
-                                 placeholder="fin Contrôle technique...."
-                                 inputClassName="w-100"
-                                 onHide={() => {
-                                    checkFieldData({ target: { name: "DATE_FIN_CONTROTECHNIK" } })
-                                 }}
-                                 className={`d-block w-100 ${hasError("DATE_FIN_CONTROTECHNIK") ? "p-invalid" : ""}`}
-                              />
-                              <div className="invalid-feedback" style={{ minHeight: 21, display: "block" }}>
-                                 {hasError("DATE_FIN_CONTROTECHNIK") ? getError("DATE_FIN_CONTROTECHNIK") : ""}
-                              </div>
-                           </div>
-                        </div>
-                     </div>
-
-                     <div className="form-group col-md-4">
-                        <div className="row">
-                           <div className="col-md-4">
-                              <label htmlFor="profile" className="label mb-1">
-                                 Propriétaire <span className="text-danger">*</span>
-                              </label>
-                           </div>
-                           <div className="col-sm col-md-12">
-                              <Dropdown
-                                 value={data.PROPRIETAIRE_ID}
-                                 options={propreetaire}
-                                 onChange={(e) => {
-                                    setValue("PROPRIETAIRE_ID", e.value)
-                                    // fetchmodel(e.value)
-                                 }}
-                                 optionLabel="name"
-                                 id="PROPRIETAIRE_ID"
-                                 filter
-                                 filterBy="name"
-                                 placeholder="propriétaire.."
-                                 emptyFilterMessage="aucun element"
-                                 emptyMessage="aucun element"
-                                 name="PROPRIETAIRE_ID"
-                                 className={`w-100 ${hasError("PROPRIETAIRE_ID") ? "p-invalid" : ""}`}
-                                 showClear
-                              />
-                              <div className="invalid-feedback" style={{ minHeight: 21, display: "block" }}>
-                                 {hasError("PROPRIETAIRE_ID") ? getError("PROPRIETAIRE_ID") : ""}
-                              </div>
-                           </div>
-                        </div>
-                     </div>
-                     <div className="form-group col-md-4">
-                        <div className="row">
-                           <div className="col-md-4">
-                              <label htmlFor="profile" className="label mb-1">
-                                 Assureur <span className="text-danger">*</span>
-                              </label>
-                           </div>
-                           <div className="col-sm col-md-12">
-                              <Dropdown
-                                 value={data.ID_ASSUREUR}
-                                 options={assureur}
-                                 onChange={(e) => {
-                                    setValue("ID_ASSUREUR", e.value)
-                                    // fetchmodel(e.value)
-                                 }}
-                                 optionLabel="name"
-                                 id="ID_ASSUREUR"
-                                 filter
-                                 filterBy="name"
-                                 placeholder="assurerur.."
-                                 emptyFilterMessage="aucun element"
-                                 emptyMessage="aucun element"
-                                 name="ID_ASSUREUR"
-                                 className={`w-100 ${hasError("ID_ASSUREUR") ? "p-invalid" : ""}`}
-                                 showClear
-                              />
-                              <div className="invalid-feedback" style={{ minHeight: 21, display: "block" }}>
-                                 {hasError("ID_ASSUREUR") ? getError("ID_ASSUREUR") : ""}
-                              </div>
-                           </div>
-                        </div>
-                     </div>
-
-                     <div className="form-group col-sm col-md-4">
-                        <div className="row">
-                           <div className="col-sm">
-                              <label htmlFor="MODELE" className="label mb-1">
-                                 Imei du véchule <span className="text-danger">*</span>
-                              </label>
-                           </div>
-
-                           <div className="col-sm col-md-12">
-                              <InputText
-                                 autoFocus
-                                 type="text"
-                                 placeholder="imei du vehicule.."
-                                 id="CODE"
-                                 name="CODE"
-                                 value={data.CODE}
-                                 onChange={handleChange}
-                                 onBlur={checkFieldData}
-                                 className={`w-100 is-invalid ${hasError("CODE") ? "p-invalid" : ""}`}
-                              />
-                              <div className="invalid-feedback" style={{ minHeight: 21, display: "block" }}>
-                                 {hasError("CODE") ? getError("CODE") : ""}
-                              </div>
-                           </div>
-                        </div>
-                        <div className="row"></div>
-                     </div>
-                  </div>
-               </Panel>
-
-               <Panel className="mt-3" toggleable>
-                  <div className="row">
-                     <div className="col-md-4 mb-2">
-                        <label htmlFor="">
-                           Photo véhicule <span className="text-danger">*</span>
-                        </label>
-                         {datadone ? (
-                            <Image
-                                src={datadone?.PHOTO || ""}
-                                alt="Image"
-                                className="rounded-5"
-                                imageClassName="rounded-5 object-fit-cover"
-                                imageStyle={{ width: "50px", height: "50px" }}
-                                style={{ width: "50px", height: "50px" }}
-                                preview
-                            />
-                          ) : null}
-                        <FileUpload
-                           name="image"
-                           uploadOptions={{
-                              style: { display: "none" },
-                           }}
-                           multiple
-                           accept="image/*"
-                           maxFileSize={1000000}
-                           emptyTemplate={<p className="m-0">Drag and drop files to here to upload.</p>}
-                           className={`w-100 mt-3 is-invalid ${hasError("PHOTO") ? "p-invalid" : ""}`}
-                           onSelect={async (e) => {
-                              const file = e.files[0]
-                              setValue("PHOTO", file)
-                           }}
-                           onClear={() => {
-                              setError("PHOTO", [])
-                              setValue("PHOTO", null)
-                           }}
-                           onRemove={() => {
-                              setError("PHOTO", [])
-                              setValue("PHOTO", null)
-                           }}
-                        />
-                     </div>
-                     <div className="col-md-4 mb-2">
-                      <div className="d-flex">
-                        <label htmlFor="">
-                           Assurance <span className="text-danger">*</span>
-                        </label>
-                        {datadone ? (
-                            <Image
-                                src={datadone?.FILE_ASSURANCE || ""}
-                                alt="Image"
-                                className="rounded-5"
-                                imageClassName="rounded-5 object-fit-cover"
-                                imageStyle={{ width: "50px", height: "50px" }}
-                                style={{ width: "50px", height: "50px" }}
-                                preview
-                            />
-                          ) : null}
-                          </div>
-                        <FileUpload
-                           name="image"
-                           uploadOptions={{
-                              style: { display: "none" },
-                           }}
-                           multiple
-                           accept="image/*"
-                           maxFileSize={1000000}
-                           emptyTemplate={<p className="m-0">Drag and drop files to here to upload.</p>}
-                           className={`w-100 mt-3 is-invalid ${hasError("FILE_ASSURANCE") ? "p-invalid" : ""}`}
-                           onSelect={async (e) => {
-                              const file = e.files[0]
-                              setValue("FILE_ASSURANCE", file)
-                           }}
-                           onClear={() => {
-                              setError("FILE_ASSURANCE", [])
-                              setValue("FILE_ASSURANCE", null)
-                           }}
-                           onRemove={() => {
-                              setError("FILE_ASSURANCE", [])
-                              setValue("FILE_ASSURANCE", null)
-                           }}
-                        />
-                     </div>
-                     <div className="col-md-4 mb-2">
-                      <div className="d-flex">
-                        <label htmlFor="">
-                          Contrôle technique <span className="text-danger">*</span>
-                        </label>
-                         {datadone ? (
-                            <Image
-                                src={datadone?.FILE_CONTRO_TECHNIQUE || ""}
-                                alt="Image"
-                                className="rounded-5"
-                                imageClassName="rounded-5 object-fit-cover"
-                                imageStyle={{ width: "50px", height: "50px" }}
-                                style={{ width: "50px", height: "50px" }}
-                                preview
-                            />
-                          ) : null}
-                          </div>
-                        <FileUpload
-                           name="image"
-                           multiple
-                           accept="image/*"
-                           uploadOptions={{
-                              style: { display: "none" },
-                           }}
-                           maxFileSize={1000000}
-                           className={`w-100 mt-3 is-invalid ${hasError("FILE_CONTRO_TECHNIQUE") ? "p-invalid" : ""}`}
-                           onSelect={async (e) => {
-                              const file = e.files[0]
-                              setValue("FILE_CONTRO_TECHNIQUE", file)
-                           }}
-                           onClear={() => {
-                              setError("FILE_CONTRO_TECHNIQUE", [])
-                              setValue("FILE_CONTRO_TECHNIQUE", null)
-                           }}
-                           onRemove={() => {
-                              setError("FILE_CONTRO_TECHNIQUE", [])
-                              setValue("FILE_CONTRO_TECHNIQUE", null)
-                           }}
-                           emptyTemplate={<p className="m-0">Drag and drop files to here to upload.</p>}
-                        />
-                     </div>
-                     <div className="col-md-4 mb-2">
-                      <div className="d-flex">
-                        <label htmlFor="">
-                           Avant <span className="text-danger">*</span>
-                        </label>
-                        {datadone ? (
-                            <Image
-                                src={datadone?.IMAGE_AVANT || ""}
-                                alt="Image"
-                                className="rounded-5"
-                                imageClassName="rounded-5 object-fit-cover"
-                                imageStyle={{ width: "50px", height: "50px" }}
-                                style={{ width: "50px", height: "50px" }}
-                                preview
-                            />
-                          ) : null}
-                          </div>
-                        <FileUpload
-                           name="image"
-                           multiple
-                           accept="image/*"
-                           uploadOptions={{
-                              style: { display: "none" },
-                           }}
-                           maxFileSize={1000000}
-                           className={`w-100 mt-3 is-invalid ${hasError("IMAGE_AVANT") ? "p-invalid" : ""}`}
-                           onSelect={async (e) => {
-                              const file = e.files[0]
-                              setValue("IMAGE_AVANT", file)
-                           }}
-                           onClear={() => {
-                              setError("IMAGE_AVANT", [])
-                              setValue("IMAGE_AVANT", null)
-                           }}
-                           onRemove={() => {
-                              setError("IMAGE_AVANT", [])
-                              setValue("IMAGE_AVANT", null)
-                           }}
-                           emptyTemplate={<p className="m-0">Drag and drop files to here to upload.</p>}
-                        />
-                     </div>
-
-                     <div className="col-md-4 mb-2">
-                      <div className="d-flex">
-                        <label htmlFor="">
-                           Arrière <span className="text-danger">*</span>
-                        </label>
-                        {datadone ? (
-                            <Image
-                                src={datadone?.IMAGE_ARRIERE || ""}
-                                alt="Image"
-                                className="rounded-5"
-                                imageClassName="rounded-5 object-fit-cover"
-                                imageStyle={{ width: "50px", height: "50px" }}
-                                style={{ width: "50px", height: "50px" }}
-                                preview
-                            />
-                          ) : null}
-                          </div>
-                        <FileUpload
-                           name="image"
-                           multiple
-                           accept="image/*"
-                           uploadOptions={{
-                              style: { display: "none" },
-                           }}
-                           maxFileSize={1000000}
-                           className={`w-100 mt-3 is-invalid ${hasError("IMAGE_ARRIERE") ? "p-invalid" : ""}`}
-                           onSelect={async (e) => {
-                              const file = e.files[0]
-                              setValue("IMAGE_ARRIERE", file)
-                           }}
-                           onClear={() => {
-                              setError("IMAGE_ARRIERE", [])
-                              setValue("IMAGE_ARRIERE", null)
-                           }}
-                           onRemove={() => {
-                              setError("IMAGE_ARRIERE", [])
-                              setValue("IMAGE_ARRIERE", null)
-                           }}
-                           emptyTemplate={<p className="m-0">Drag and drop files to here to upload.</p>}
-                        />
-                     </div>
-
-                     <div className="col-md-4 mb-2">
-                      <div className="d-flex">
-                        <label htmlFor="">
-                           Arrière  latérale gauche <span className="text-danger">*</span>
-                        </label>
-                           {datadone ? (
-                            <Image
-                                src={datadone?.IMAGE_LATERALE_GAUCHE || ""}
-                                alt="Image"
-                                className="rounded-5"
-                                imageClassName="rounded-5 object-fit-cover"
-                                imageStyle={{ width: "50px", height: "50px" }}
-                                style={{ width: "50px", height: "50px" }}
-                                preview
-                            />
-                          ) : null}
-                        </div>
-                        <FileUpload
-                           name="image"
-                           multiple
-                           accept="image/*"
-                           uploadOptions={{
-                              style: { display: "none" },
-                           }}
-                           maxFileSize={1000000}
-                           className={`w-100 mt-3 is-invalid ${hasError("IMAGE_LATERALE_GAUCHE") ? "p-invalid" : ""}`}
-                           onSelect={async (e) => {
-                              const file = e.files[0]
-                              setValue("IMAGE_LATERALE_GAUCHE", file)
-                           }}
-                           onClear={() => {
-                              setError("IMAGE_LATERALE_GAUCHE", [])
-                              setValue("IMAGE_LATERALE_GAUCHE", null)
-                           }}
-                           onRemove={() => {
-                              setError("IMAGE_LATERALE_GAUCHE", [])
-                              setValue("IMAGE_LATERALE_GAUCHE", null)
-                           }}
-                           
-                           emptyTemplate={<p className="m-0">Drag and drop files to here to upload.</p>}
-                        />
-                     </div>
-
-                     <div className="col-md-4 mb-2">
-                      <div className="d-flex">
-                        <label htmlFor="">
-                           Arrière latérale droite <span className="text-danger">*</span>
-                        </label>
-                         {datadone ? (
-                            <Image
-                                src={datadone?.IMAGE_LATERALE_DROITE || ""}
-                                alt="Image"
-                                className="rounded-5"
-                                imageClassName="rounded-5 object-fit-cover"
-                                imageStyle={{ width: "50px", height: "50px" }}
-                                style={{ width: "50px", height: "50px" }}
-                                preview
-                            />
-                          ) : null}
-                          </div>
-                        <FileUpload
-                           name="image"
-                           multiple
-                           accept="image/*"
-                           uploadOptions={{
-                              style: { display: "none" },
-                           }}
-                           maxFileSize={1000000}
-                           className={`w-100 mt-3 is-invalid ${hasError("IMAGE_LATERALE_DROITE") ? "p-invalid" : ""}`}
-                           onSelect={async (e) => {
-                              const file = e.files[0]
-                              setValue("IMAGE_LATERALE_DROITE", file)
-                           }}
-                           onClear={() => {
-                              setError("IMAGE_LATERALE_DROITE", [])
-                              setValue("IMAGE_LATERALE_DROITE", null)
-                           }}
-                           onRemove={() => {
-                              setError("IMAGE_LATERALE_DROITE", [])
-                              setValue("IMAGE_LATERALE_DROITE", null)
-                           }}
-                           emptyTemplate={<p className="m-0">Drag and drop files to here to upload.</p>}
-                        />
-                     </div>
-                     <div className="col-md-4 mb-2">
-                      <div className="d-flex">
-                        <label htmlFor="">
-                           Tableau de bord <span className="text-danger">*</span>
-                        </label>
-                        {datadone ? (
-                            <Image
-                                src={datadone?.IMAGE_TABLEAU_DE_BORD || ""}
-                                alt="Image"
-                                className="rounded-5"
-                                imageClassName="rounded-5 object-fit-cover"
-                                imageStyle={{ width: "50px", height: "50px" }}
-                                style={{ width: "50px", height: "50px" }}
-                                preview
-                            />
-                          ) : null}
-                          </div>
-                        <FileUpload
-                           name="image"
-                           multiple
-                           accept="image/*"
-                           uploadOptions={{
-                              style: { display: "none" },
-                           }}
-                           maxFileSize={1000000}
-                           className={`w-100 mt-3 is-invalid ${hasError("IMAGE_TABLEAU_DE_BORD") ? "p-invalid" : ""}`}
-                           onSelect={async (e) => {
-                              const file = e.files[0]
-                              setValue("IMAGE_TABLEAU_DE_BORD", file)
-                           }}
-                           onClear={() => {
-                              setError("IMAGE_TABLEAU_DE_BORD", [])
-                              setValue("IMAGE_TABLEAU_DE_BORD", null)
-                           }}
-                           onRemove={() => {
-                              setError("IMAGE_TABLEAU_DE_BORD", [])
-                              setValue("IMAGE_TABLEAU_DE_BORD", null)
-                           }}
-                           emptyTemplate={<p className="m-0">Drag and drop files to here to upload.</p>}
-                        />
-                     </div>
-                     <div className="col-md-4 mb-2">
-                      <div className="d-flex">
-                        <label htmlFor="">Siège avant</label>
-                         {datadone ? (
-                            <Image
-                                src={datadone?.IMAGE_SIEGE_AVANT || ""}
-                                alt="Image"
-                                className="rounded-5"
-                                imageClassName="rounded-5 object-fit-cover"
-                                imageStyle={{ width: "50px", height: "50px" }}
-                                style={{ width: "50px", height: "50px" }}
-                                preview
-                            />
-                          ) : null}
-                          </div>
-                        <FileUpload
-                           name="image"
-                           multiple
-                           accept="image/*"
-                           uploadOptions={{
-                              style: { display: "none" },
-                           }}
-                           maxFileSize={1000000}
-                           className={`w-100 mt-3 is-invalid ${hasError("IMAGE_SIEGE_AVANT") ? "p-invalid" : ""}`}
-                           onSelect={async (e) => {
-                              const file = e.files[0]
-                              setValue("IMAGE_SIEGE_AVANT", file)
-                           }}
-                           onClear={() => {
-                              setError("IMAGE_SIEGE_AVANT", [])
-                              setValue("IMAGE_SIEGE_AVANT", null)
-                           }}
-                           onRemove={() => {
-                              setError("IMAGE_SIEGE_AVANT", [])
-                              setValue("IMAGE_SIEGE_AVANT", null)
-                           }}
-                           emptyTemplate={<p className="m-0">Drag and drop files to here to upload.</p>}
-                        />
-                     </div>
-                     <div className="col-md-4 mb-2">
-                      <div className="d-flex">
-                        <label htmlFor="">
-                           Siège Arrière <span className="text-danger">*</span>
-                        </label>
-                         {datadone ? (
-                            <Image
-                                src={datadone?.IMAGE_SIEGE_ARRIERE || ""}
-                                alt="Image"
-                                className="rounded-5"
-                                imageClassName="rounded-5 object-fit-cover"
-                                imageStyle={{ width: "50px", height: "50px" }}
-                                style={{ width: "50px", height: "50px" }}
-                                preview
-                            />
-                          ) : null}
-                          </div>
-                        <FileUpload
-                           name="image"
-                           multiple
-                           accept="image/*"
-                           uploadOptions={{
-                              style: { display: "none" },
-                           }}
-                           maxFileSize={1000000}
-                           className={`w-100 mt-3 is-invalid ${hasError("IMAGE_SIEGE_ARRIERE") ? "p-invalid" : ""}`}
-                           onSelect={async (e) => {
-                              const file = e.files[0]
-                              setValue("IMAGE_SIEGE_ARRIERE", file)
-                           }}
-                           onClear={() => {
-                              setError("IMAGE_SIEGE_ARRIERE", [])
-                              setValue("IMAGE_SIEGE_ARRIERE", null)
-                           }}
-                           onRemove={() => {
-                              setError("IMAGE_SIEGE_ARRIERE", [])
-                              setValue("IMAGE_SIEGE_ARRIERE", null)
-                           }}
-                           emptyTemplate={<p className="m-0">Drag and drop files to here to upload.</p>}
-                        />
-                     </div>
-                  </div>
-               </Panel>
-
-               <div style={{ marginTop: 30, right: 0 }} className="w-100 d-flex justify-content-end  pb-3  ">
-                  <Button
-                     label={intl.formatMessage({ id: "utilisateurs.reinitialiser" })}
-                     type="reset"
-                     outlined
-                     className="mt-3"
-                     size="small"
-                     onClick={(e) => {
-                        e.preventDefault()
-                        setData(initialForm)
-                        setErrors({})
-                     }}
-                  />
-                  <Button
-                     label={intl.formatMessage({ id: "utilisateurs.envoyer" })}
-                     type="submit"
-                     className="mt-3 ml-3"
-                     size="small"
-                     disabled={isSubmitting}
-                     style={{
-                        background:"#0b7580"
-                     }}
-                  />
-               </div>
+                  <TabPanel
+                     header="Documents & photos"
+                     leftIcon="pi pi-images mr-2"
+                     headerClassName={tabHasError(DOC_FIELDS) ? "p-tabview-header-error" : ""}
+                  >
+                     {renderSection("pi-file", "Documents", UPLOAD_FIELDS.slice(0, 3).map(renderUploadField), true)}
+                     {renderSection("pi-camera", "Photos extérieures", UPLOAD_FIELDS.slice(3, 7).map(renderUploadField))}
+                     {renderSection("pi-image", "Photos intérieures", UPLOAD_FIELDS.slice(7).map(renderUploadField))}
+                  </TabPanel>
+               </TabView>
             </form>
          )}
       </Dialog>
    )
+}
+
+VehiculeModal.propTypes = {
+   visible: PropTypes.bool.isRequired,
+   setVisible: PropTypes.func.isRequired,
+   fetchVehicule: PropTypes.func.isRequired,
+   datadone: PropTypes.object,
 }
