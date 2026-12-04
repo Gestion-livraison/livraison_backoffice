@@ -1,0 +1,482 @@
+/* Page détail véhicule — toutes les classes sont préfixées "dv-" pour éviter les conflits avec App.css */
+
+.dv {
+   --dv-brand: #0b7580;
+   --dv-brand-soft: #e6f3f4;
+   --dv-ink: #1b2430;
+   --dv-muted: #6b7684;
+   --dv-line: #e4e8ec;
+   --dv-bg: #f3f5f7;
+   --dv-card: #ffffff;
+   --dv-success: #1e8e5a;
+   --dv-warning: #b7791f;
+   --dv-danger: #d64545;
+
+   display: flex;
+   flex-direction: column;
+   gap: 1.25rem;
+   padding: 1.25rem;
+   background: var(--dv-bg);
+   color: var(--dv-ink);
+}
+
+/* ------------------------------ Barre haute ------------------------------ */
+
+.dv-topbar {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: 1rem;
+}
+
+.dv-back {
+   display: inline-flex;
+   align-items: center;
+   gap: 0.5rem;
+   padding: 0.45rem 0.9rem;
+   border: 1px solid var(--dv-line);
+   border-radius: 999px;
+   background: var(--dv-card);
+   color: var(--dv-ink);
+   font-weight: 600;
+   cursor: pointer;
+   transition: border-color 0.15s, color 0.15s;
+}
+.dv-back:hover {
+   border-color: var(--dv-brand);
+   color: var(--dv-brand);
+}
+.dv-back:focus-visible,
+.dv-back:focus {
+   outline: 2px solid var(--dv-brand);
+   outline-offset: 2px;
+}
+
+.dv-status {
+   display: inline-flex;
+   align-items: center;
+   gap: 0.5rem;
+   padding: 0.4rem 0.85rem;
+   border-radius: 999px;
+   background: var(--dv-card);
+   border: 1px solid var(--dv-line);
+   color: var(--dv-muted);
+   font-size: 0.85rem;
+   font-weight: 600;
+}
+.dv-dot {
+   width: 8px;
+   height: 8px;
+   border-radius: 50%;
+   background: #b4bcc6;
+}
+.dv-status.is-live {
+   color: var(--dv-success);
+}
+.dv-status.is-live .dv-dot {
+   background: var(--dv-success);
+   animation: dv-pulse 1.8s ease-out infinite;
+}
+@keyframes dv-pulse {
+   0% {
+      box-shadow: 0 0 0 0 rgba(30, 142, 90, 0.45);
+   }
+   100% {
+      box-shadow: 0 0 0 9px rgba(30, 142, 90, 0);
+   }
+}
+
+/* -------------------------------- Cartes --------------------------------- */
+
+.dv-card {
+   background: var(--dv-card);
+   border: 1px solid var(--dv-line);
+   border-radius: 14px;
+   padding: 1.25rem;
+   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+   min-width: 0;
+}
+.dv-card-header {
+   display: flex;
+   align-items: flex-start;
+   justify-content: space-between;
+   gap: 1rem;
+   margin-bottom: 1rem;
+}
+.dv-card-title {
+   margin: 0;
+   font-size: 1.05rem;
+   font-weight: 700;
+   color: var(--dv-ink);
+}
+.dv-card-subtitle {
+   margin: 0.15rem 0 0;
+   font-size: 0.85rem;
+   color: var(--dv-muted);
+}
+
+/* ------------------------------- En-tête --------------------------------- */
+
+.dv-hero {
+   padding: 0;
+   overflow: hidden;
+}
+.dv-hero-main {
+   display: grid;
+   grid-template-columns: 240px minmax(0, 1fr) minmax(280px, 420px);
+   gap: 1.5rem;
+   align-items: center;
+   padding: 1.25rem;
+}
+
+.dv-hero-photo {
+   width: 100%;
+   aspect-ratio: 16 / 10;
+   border-radius: 12px;
+   overflow: hidden;
+   background: var(--dv-brand-soft);
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   color: var(--dv-brand);
+   font-size: 2.5rem;
+}
+.dv-hero-photo .p-image {
+   display: block;
+}
+
+.dv-hero-title h1 {
+   margin: 0.15rem 0 0.75rem;
+   font-size: 1.9rem;
+   line-height: 1.15;
+   font-weight: 800;
+   letter-spacing: -0.01em;
+}
+.dv-eyebrow {
+   color: var(--dv-brand);
+   font-weight: 600;
+   font-size: 0.95rem;
+}
+.dv-plate {
+   display: inline-flex;
+   align-items: center;
+   padding: 0.2rem 0.9rem;
+   background: #f7d117;
+   border: 2px solid #1a1a1a;
+   border-radius: 6px;
+   color: #111;
+   font-weight: 800;
+   font-size: 1.05rem;
+   letter-spacing: 0.08em;
+}
+
+/* Mesures en direct */
+.dv-live-box {
+   display: grid;
+   grid-template-columns: repeat(2, minmax(0, 1fr));
+   gap: 0.75rem;
+}
+.dv-live-item {
+   display: flex;
+   flex-direction: column;
+   gap: 0.2rem;
+   padding: 0.7rem 0.9rem;
+   border: 1px solid var(--dv-line);
+   border-radius: 10px;
+   background: #fafbfc;
+}
+.dv-live-item > span {
+   font-size: 0.78rem;
+   color: var(--dv-muted);
+}
+.dv-live-item strong {
+   font-size: 1.2rem;
+   font-weight: 700;
+   font-variant-numeric: tabular-nums;
+}
+.dv-live-item strong small {
+   font-size: 0.75rem;
+   font-weight: 500;
+   color: var(--dv-muted);
+}
+.dv-live-item strong.is-on {
+   color: var(--dv-success);
+}
+.dv-live-item strong.is-off {
+   color: var(--dv-muted);
+}
+.dv-live-time {
+   font-size: 0.95rem !important;
+}
+.dv-live-item .p-progressbar {
+   margin-top: 0.25rem;
+   border-radius: 99px;
+}
+.dv-live-item .p-progressbar .p-progressbar-value {
+   background: var(--dv-brand);
+}
+
+/* Caractéristiques */
+.dv-specs {
+   display: grid;
+   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+   gap: 1rem 1.5rem;
+   padding: 1rem 1.25rem;
+   border-top: 1px solid var(--dv-line);
+   background: #fafbfc;
+}
+.dv-spec {
+   display: flex;
+   flex-direction: column;
+   gap: 0.2rem;
+   min-width: 0;
+}
+.dv-spec-label {
+   font-size: 0.78rem;
+   color: var(--dv-muted);
+}
+.dv-spec-value {
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   gap: 0.4rem;
+   font-weight: 600;
+   word-break: break-all;
+}
+.dv-color {
+   display: inline-flex;
+   align-items: center;
+   gap: 0.4rem;
+}
+.dv-color i {
+   width: 16px;
+   height: 16px;
+   border-radius: 50%;
+   border: 1px solid rgba(0, 0, 0, 0.2);
+}
+
+.dv-badge {
+   padding: 0.1rem 0.5rem;
+   border-radius: 999px;
+   font-size: 0.72rem;
+   font-weight: 700;
+   white-space: nowrap;
+}
+.dv-badge-success {
+   background: #e3f5ec;
+   color: var(--dv-success);
+}
+.dv-badge-warning {
+   background: #fdf3dc;
+   color: var(--dv-warning);
+}
+.dv-badge-danger {
+   background: #fce8e8;
+   color: var(--dv-danger);
+}
+
+/* ------------------------------- Indicateurs ------------------------------ */
+
+.dv-kpis {
+   display: grid;
+   grid-template-columns: repeat(4, minmax(0, 1fr));
+   gap: 1rem;
+}
+.dv-kpi {
+   display: flex;
+   align-items: center;
+   gap: 1rem;
+   padding: 1rem 1.1rem;
+   background: var(--dv-card);
+   border: 1px solid var(--dv-line);
+   border-radius: 14px;
+   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+.dv-kpi-icon {
+   flex: none;
+   width: 52px;
+   height: 52px;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   border-radius: 12px;
+   background: linear-gradient(135deg, #455c81, #121210);
+   color: #fff;
+   font-size: 1.4rem;
+}
+.dv-kpi-icon img {
+   width: 28px;
+   height: 28px;
+   object-fit: contain;
+}
+.dv-kpi-body {
+   display: flex;
+   flex-direction: column;
+   min-width: 0;
+}
+.dv-kpi-label {
+   font-size: 0.82rem;
+   color: var(--dv-muted);
+   font-weight: 600;
+}
+.dv-kpi-value {
+   font-size: 1.6rem;
+   font-weight: 800;
+   line-height: 1.2;
+   font-variant-numeric: tabular-nums;
+}
+.dv-kpi-value small {
+   font-size: 0.8rem;
+   font-weight: 600;
+   color: var(--dv-muted);
+}
+.dv-kpi-hint {
+   font-size: 0.75rem;
+   color: var(--dv-muted);
+}
+
+/* ---------------------------- Grille principale --------------------------- */
+
+.dv-grid {
+   display: grid;
+   grid-template-columns: 340px minmax(0, 1fr);
+   gap: 1.25rem;
+   align-items: start;
+}
+.dv-aside {
+   display: flex;
+   flex-direction: column;
+   gap: 1.25rem;
+}
+
+/* Personnes (propriétaire, chauffeur) */
+.dv-person {
+   display: flex;
+   gap: 0.9rem;
+   align-items: flex-start;
+}
+.dv-avatar {
+   flex: none;
+   width: 56px;
+   height: 56px;
+   border-radius: 50%;
+   overflow: hidden;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   background: var(--dv-brand-soft);
+   color: var(--dv-brand);
+   font-weight: 700;
+   font-size: 1.1rem;
+}
+.dv-avatar .p-image {
+   display: block;
+   width: 100%;
+   height: 100%;
+}
+.dv-person-info {
+   display: flex;
+   flex-direction: column;
+   gap: 0.4rem;
+   min-width: 0;
+}
+.dv-person-info strong {
+   font-size: 1rem;
+}
+.dv-line {
+   display: flex;
+   align-items: flex-start;
+   gap: 0.5rem;
+   color: var(--dv-muted);
+   font-size: 0.88rem;
+   word-break: break-word;
+}
+.dv-line i {
+   margin-top: 0.2rem;
+   font-size: 0.85rem;
+   color: var(--dv-brand);
+}
+
+/* Etat vide */
+.dv-empty {
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   gap: 0.35rem;
+   padding: 1rem 0.5rem;
+   text-align: center;
+   color: var(--dv-muted);
+}
+.dv-empty i {
+   font-size: 2rem;
+   color: #b4bcc6;
+}
+.dv-empty strong {
+   color: var(--dv-ink);
+}
+.dv-empty span {
+   font-size: 0.85rem;
+}
+
+/* ------------------------------- Chargement ------------------------------- */
+
+.dv-skel {
+   border-radius: 14px;
+   background: linear-gradient(90deg, #e9edf1 25%, #f4f6f8 50%, #e9edf1 75%);
+   background-size: 200% 100%;
+   animation: dv-shimmer 1.4s infinite;
+}
+@keyframes dv-shimmer {
+   from {
+      background-position: 200% 0;
+   }
+   to {
+      background-position: -200% 0;
+   }
+}
+
+/* ------------------------------- Responsive ------------------------------- */
+
+@media (max-width: 1200px) {
+   .dv-hero-main {
+      grid-template-columns: 200px minmax(0, 1fr);
+   }
+   .dv-live-box {
+      grid-column: 1 / -1;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+   }
+   .dv-kpis {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+   }
+}
+
+@media (max-width: 992px) {
+   .dv-grid {
+      grid-template-columns: minmax(0, 1fr);
+   }
+}
+
+@media (max-width: 640px) {
+   .dv {
+      padding: 0.75rem;
+   }
+   .dv-hero-main {
+      grid-template-columns: minmax(0, 1fr);
+   }
+   .dv-live-box {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+   }
+   .dv-kpis {
+      grid-template-columns: minmax(0, 1fr);
+   }
+   .dv-hero-title h1 {
+      font-size: 1.5rem;
+   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+   .dv-status.is-live .dv-dot,
+   .dv-skel {
+      animation: none;
+   }
+}

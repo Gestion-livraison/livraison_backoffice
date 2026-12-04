@@ -128,7 +128,7 @@ export default function StockListPage() {
          setGlobalLoading(true)
          const form = new FormData()
          form.append("ids", JSON.stringify(ID_STOCK))
-         await fetchApi(`/admin/stock/delete/`, {
+         await fetchApi(`/admin/stock/delete`, {
             method: "POST",
             body: form,
          })
