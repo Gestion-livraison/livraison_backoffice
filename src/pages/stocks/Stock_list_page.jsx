@@ -162,7 +162,7 @@ export default function StockListPage() {
       e.preventDefault()
       e.stopPropagation()
       confirmDialog({
-         headerStyle: { backgroundColor: "#840410" },
+         headerStyle: { backgroundColor: "#22949c" },
          headerClassName: "text-white",
          header: `${intl.formatMessage({ id: "liste.supprimer" })}?`,
          message: (
