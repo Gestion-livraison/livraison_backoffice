@@ -378,9 +378,9 @@ export default function Vehicule_list_page() {
                      paginatorClassName="rounded"
                      scrollable-
                      size="normal"
-                     onRowClick={(e) => {
-                        navigate(`/verifications/detail/${e.data?.VEHICULE_ID}`)
-                     }}
+                     // onRowClick={(e) => {
+                     //    navigate(`/verifications/detail/${e.data?.VEHICULE_ID}`)
+                     // }}
                      rowHover
                   >
                      {/* <Column
