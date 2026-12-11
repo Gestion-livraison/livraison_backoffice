@@ -139,6 +139,76 @@ export default function Employe_list_page() {
       setVehiculedata(id)
       setShowVehicule(true)
    }
+
+   const deleteItems = async (ID_EMPLOYE) => {
+         try {
+            setGloabalLoading(true)
+            const form = new FormData()
+            form.append("ids", JSON.stringify(ID_EMPLOYE))
+            await fetchApi("/admin/employe/delete/", {
+               method: "POST",
+               body: form,
+            })
+            dispacth(
+               setToastAction({
+                  severity: "success",
+                  summary: "Employé supprimé",
+                  detail: "Employé a été supprimé avec success ",
+                  life: 3000,
+               }),
+            )
+   
+            fetchmodele()
+   
+            setSelectAll(false)
+            setSelectedItems(null)
+         } catch (error) {
+            console.log(error)
+            dispacth(
+               setToastAction({
+                  severity: "error",
+                  summary: `${intl.formatMessage({ id: "erreursyteme" })}`,
+                  detail: `${intl.formatMessage({ id: "erreursytemeRessayer" })}`,
+                  life: 3000,
+               }),
+            )
+         } finally {
+            setGloabalLoading(false)
+         }
+      }
+   
+      const handleDeletePress = (e, ID_EMPLOYE) => {
+         e.preventDefault()
+         e.stopPropagation()
+         confirmDialog({
+            headerStyle: {
+               // backgroundImage: `url("/images/wasilibackground-04.jpg")`,
+               // backgroundSize: "cover",
+               backgroundColor: "#0c6e33",
+            },
+            headerClassName: "text-white",
+            header: `${intl.formatMessage({ id: "liste.supprimer" })}?`,
+            message: (
+               <div className="d-flex flex-column align-items-center">
+                  {inViewMenuItem ? (
+                     <>
+                        <div className="font-bold text-center my-2">{inViewMenuItem?.EMAIL}</div>
+                        <div className="text-center">{intl.formatMessage({ id: "utilisateurs.modalSupprimer" })}</div>
+                     </>
+                  ) : (
+                     <></>
+                  )}
+               </div>
+            ),
+            acceptClassName: "p-button-danger",
+            acceptLabel: `${intl.formatMessage({ id: "utilisateurs.oui" })}`,
+            rejectLabel: `${intl.formatMessage({ id: "utilisateurs.non" })}`,
+            accept: () => {
+               deleteItems(ID_EMPLOYE)
+            },
+         })
+      }
+
    return (
       <>
          {globalLoading && <Loading />}
@@ -254,7 +324,7 @@ export default function Employe_list_page() {
                      rowHover
                      size="normal"
                      onRowClick={(e) => {
-                        navigate(`/assureur/detail/${e.data?.ID_ASSUREUR}`)
+                        navigate(`/assureur/detail/${e.data?.ID_EMPLOYE}`)
                      }}
                   >
                      <Column
@@ -265,7 +335,7 @@ export default function Employe_list_page() {
 
                      <Column
                         field="PROPRIETAIRE"
-                        header="Assureur"
+                        header="Identification"
                         frozen
                         headerStyle={{ width: "3rem" }}
                         body={(item) => {
@@ -353,7 +423,7 @@ export default function Employe_list_page() {
                                        <a
                                           href="#"
                                           className="p-menuitem-link text-danger"
-                                          // onClick={(e) => handleDeletePress(e, [inViewMenuItem.ID_ASSUREUR])}
+                                          onClick={(e) => handleDeletePress(e, [inViewMenuItem.ID_EMPLOYE])}
                                        >
                                           <svg
                                              xmlns="http://www.w3.org/2000/svg"
