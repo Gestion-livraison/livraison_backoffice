@@ -377,14 +377,6 @@ export default function Employe_list_page() {
                         }}
                      />
 
-                       <Column
-                        field="DESCRIPTION"
-                        header="Profil"
-                        sortable
-                        body={(item) => {
-                           return <span>{item?.profile?.DESCRIPTION}</span>
-                        }}
-                     />
 
                      <Column
                         field=""
