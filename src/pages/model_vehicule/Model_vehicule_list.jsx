@@ -84,7 +84,7 @@ export default function Model_vehicule_list_page() {
             method: "POST",
             body: form,
          })
-         navigate("/modele_vehicule")
+         navigate("/model")
          dispacth(
             setToastAction({
                severity: "success",
