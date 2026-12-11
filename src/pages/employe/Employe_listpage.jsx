@@ -323,9 +323,7 @@ export default function Employe_list_page() {
                      scrollable
                      rowHover
                      size="normal"
-                     onRowClick={(e) => {
-                        navigate(`/assureur/detail/${e.data?.ID_EMPLOYE}`)
-                     }}
+                 
                   >
                      <Column
                 selectionMode="multiple"
